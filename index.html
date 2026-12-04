@@ -1413,8 +1413,13 @@ function saveWeights(){
 function saveRaids(){try{localStorage.setItem('whaapp-raids',JSON.stringify(raidSchedule));}catch(e){}fbSet('raids',raidSchedule);}
 // Correct any roster player whose role doesn't match their main spec.
 // Runs on load to fix stale data (e.g. from swapSpecs before the role-sync fix).
+// Feral druids can tank OR melee DPS, so their role is a real choice - never force it.
+const DUAL_ROLE_SPECS=new Set(['Feral']);
 function normalizeRosterRoles(){
-  ROSTER.forEach(p=>{const role=SPEC_ROLE[p.spec];if(role&&p.type!==role)p.type=role;});
+  ROSTER.forEach(p=>{
+    if(DUAL_ROLE_SPECS.has(p.spec)) return;
+    const role=SPEC_ROLE[p.spec];if(role&&p.type!==role)p.type=role;
+  });
 }
 // Mark any raid whose date has passed as 'completed' so stats are always accurate.
 // Raids only get status='completed' when created past their date or when saveRaidEdit
