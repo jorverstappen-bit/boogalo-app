@@ -165,8 +165,10 @@ const rules = {
         '.read': true,
         players: {
           $k: {
-            // own requests / professions; Guild Effort membership and contributions are staff-only
-            '.write': `${STAFF} || (${mine('$k')} && newData.child('data/isGEMember').val() === data.child('data/isGEMember').val() && newData.child('data/lastContrib').val() === data.child('data/lastContrib').val())`,
+            // own requests / professions; Guild Effort membership and contributions are staff-only.
+            // First-time applicants have no record yet, so on creation allow it as long as they
+            // aren't self-granting membership; once the record exists, those fields can't change.
+            '.write': `${STAFF} || (${mine('$k')} && (data.exists() ? (newData.child('data/isGEMember').val() === data.child('data/isGEMember').val() && newData.child('data/lastContrib').val() === data.child('data/lastContrib').val()) : (newData.child('data/isGEMember').val() !== true && (!newData.child('data/lastContrib').exists() || newData.child('data/lastContrib').val() === ''))))`,
           },
         },
         bank: { '.write': `${STAFF} || (auth != null && ${at('ge/players/', E(MAIN), '/data/isGEMember')}.val() === true)` },

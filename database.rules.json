@@ -116,7 +116,7 @@
         ".read": true,
         "players": {
           "$k": {
-            ".write": "(auth != null && (root.child('whaapp-v2/users/'+auth.uid+'/role').val() === 'gl' || root.child('whaapp-v2/users/'+auth.uid+'/role').val() === 'rl' || root.child('whaapp-v2/users/'+auth.uid+'/role').val() === 'officer')) || ((auth != null && (root.child('whaapp-v2/owners/'+$k).val() === auth.uid || (root.child('whaapp-v2/users/'+auth.uid+'/main').isString() && root.child('whaapp-v2/alts/'+root.child('whaapp-v2/users/'+auth.uid+'/main').val()+'/'+$k).exists()))) && newData.child('data/isGEMember').val() === data.child('data/isGEMember').val() && newData.child('data/lastContrib').val() === data.child('data/lastContrib').val())"
+            ".write": "(auth != null && (root.child('whaapp-v2/users/'+auth.uid+'/role').val() === 'gl' || root.child('whaapp-v2/users/'+auth.uid+'/role').val() === 'rl' || root.child('whaapp-v2/users/'+auth.uid+'/role').val() === 'officer')) || ((auth != null && (root.child('whaapp-v2/owners/'+$k).val() === auth.uid || (root.child('whaapp-v2/users/'+auth.uid+'/main').isString() && root.child('whaapp-v2/alts/'+root.child('whaapp-v2/users/'+auth.uid+'/main').val()+'/'+$k).exists()))) && (data.exists() ? (newData.child('data/isGEMember').val() === data.child('data/isGEMember').val() && newData.child('data/lastContrib').val() === data.child('data/lastContrib').val()) : (newData.child('data/isGEMember').val() !== true && (!newData.child('data/lastContrib').exists() || newData.child('data/lastContrib').val() === ''))))"
           }
         },
         "bank": {

@@ -150,6 +150,10 @@ test('Guild Effort: own requests yes, approving yourself no; bank only for GE me
   await assertSucceeds(set(r(as('m1'), 'ge/players/Alice'), { name: 'Alice', data: { isGEMember: false, pending: true } }));
   await assertFails(set(r(as('m1'), 'ge/players/Alice'), { name: 'Alice', data: { isGEMember: true } }));
   await assertFails(set(r(as('m1'), 'ge/players/Bob'), { name: 'Bob', data: { isGEMember: true, requests: [] } }));
+  // First-time applicant: no ge/players record yet (Alicealt is an alt of Alice with none seeded).
+  // Creating it to apply (isGEMember stays false) must work; self-granting membership must not.
+  await assertSucceeds(set(r(as('m1'), 'ge/players/Alicealt'), { name: 'Alicealt', data: { isGEMember: false, pending: true } }));
+  await assertFails(set(r(as('m1'), 'ge/players/Alicealt'), { name: 'Alicealt', data: { isGEMember: true } }));
   await assertFails(set(r(as('m1'), 'ge/bank/flask'), 5));
   await assertSucceeds(set(r(as('m2'), 'ge/bank/flask'), 5));
   await assertFails(set(r(as('m2'), 'ge/extra'), [{ id: 'x' }]));
