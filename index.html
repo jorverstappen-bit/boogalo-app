@@ -859,6 +859,7 @@ button.acct-name:focus-visible{outline:2px solid var(--acct);outline-offset:2px;
     <div class="sbs"><div class="sbl">Schedule</div>
       <div class="ni" onclick="nav(this,'calendar')"><i class="ti ti-calendar"></i><span>Calendar</span></div>
       <div class="ni" onclick="nav(this,'raids')"><i class="ti ti-list"></i><span>Upcoming Raids</span></div>
+      <div class="ni" id="par-create-event" style="display:none" onclick="nav(this,'create-raid')"><i class="ti ti-calendar-plus"></i><span>Create Event</span></div>
     </div>
     <div class="sbs"><div class="sbl">Raid Info</div>
       <div class="ni" onclick="nav(this,'pov')"><i class="ti ti-user-circle"></i><span>Player POV</span></div>
@@ -2942,9 +2943,17 @@ function isNamed(){return VIEW==='participant'&&CURRENT_USER!==null;}
 function isOfficer(){return VIEW==='officer';}
 // Raid management. Officers help on every raid; the Guild Leader manages all raids; someone with the
 // Raid Leader rank manages the raids they lead (r.leaderUid). Without a raid: may manage raids in general.
+// A Guild Effort member (acting as a participant) - used to let GE members organise events.
+function isGEActor(){ return isNamed() && !!CURRENT_USER && !!guildEffortData[CURRENT_USER.name]?.isGEMember; }
+// Who may create events: anyone who manages raids, plus any Guild Effort member. (Raids stay staff-only.)
+function canCreateEvent(){ return canManageRaids() || isGEActor(); }
 function canManageRaids(r){
   if(VIEW==='officer') return true;
-  if(VIEW!=='rl') return false;
+  if(VIEW!=='rl'){
+    // Guild Effort members manage only the events they created - nothing else.
+    if(r&&r.type==='event'&&r.creatorUid&&typeof _uid!=='undefined'&&r.creatorUid===_uid&&isGEActor()) return true;
+    return false;
+  }
   if(!r||typeof _role==='undefined'||_role!=='rl') return true;
   return !!r.leaderUid&&r.leaderUid===_uid;
 }
@@ -3752,6 +3761,8 @@ function updateParGETab(){
   // Guild Effort is visible to all members; the "Apply" shortcut only shows for non-members.
   const member=isNamed()&&CURRENT_USER&&!!guildEffortData[CURRENT_USER.name]?.isGEMember;
   const apply=document.getElementById('par-ge-apply'); if(apply) apply.style.display=member?'none':'';
+  // Guild Effort members can organise events.
+  const ce=document.getElementById('par-create-event'); if(ce) ce.style.display=member?'':'none';
 }
 function setGERequest(name, itemId, qty){
   if(!(isMyChar(name))) return;
@@ -9203,21 +9214,35 @@ function addToICal(raidId){
 // CREATE RAID
 // ============================================================
 function renderCreateRaid(){
-  {const w=document.getElementById('cr-rl-wrap'); if(w){ w.innerHTML=raidLeaderField('cr-rl', null); w.querySelector('div#cr-rl')?.classList.add('cr-rlv'); }}
-  if(!canManageRaids()){
-    const pg=document.getElementById('page-create-raid');
+  const pg=document.getElementById('page-create-raid');
+  const staff=canManageRaids();
+  const eventOnly=!staff && canCreateEvent(); // Guild Effort members: events only
+  if(!staff && !eventOnly){
     if(pg) pg.innerHTML='<div class="empty"><i class="ti ti-lock"></i><p>Access restricted.</p></div>';
     return;
   }
-  // Set default date = tomorrow; min = today
-  const tomorrow = new Date(Date.now()+86400000);
-  const el = document.getElementById('cr-date');
-  if(el){
-    el.value = ikey(tomorrow);
-    el.min = todayKey();  // block past dates
+  // Show/hide the Raid option and the raid form; GE members only get the event form.
+  const seg=pg?.querySelector('.seg');
+  const tabRaid=document.getElementById('cr-tab-raid');
+  const raidCard=document.getElementById('cr-raid-mode');
+  const ps=pg?.querySelector('.ph .ps');
+  if(eventOnly){
+    if(seg) seg.style.display='none';
+    if(tabRaid) tabRaid.style.display='none';
+    if(raidCard) raidCard.style.display='none';
+    if(ps) ps.textContent='Schedule a guild event';
+    setCreateMode('event');
+  }else{
+    if(seg) seg.style.display='';
+    if(tabRaid) tabRaid.style.display='';
+    if(ps) ps.textContent='Schedule a raid or a guild event';
+    {const w=document.getElementById('cr-rl-wrap'); if(w){ w.innerHTML=raidLeaderField('cr-rl', null); w.querySelector('div#cr-rl')?.classList.add('cr-rlv'); }}
+    // Set default date = tomorrow; min = today
+    const el = document.getElementById('cr-date');
+    if(el){ el.value = ikey(new Date(Date.now()+86400000)); el.min = todayKey(); }
+    crNameChange();
   }
   const ed=document.getElementById('ev-date'); if(ed) ed.min=todayKey();
-  crNameChange();
 }
 // Default the Max Players field to the picked raid's size.
 function crNameChange(){
@@ -9272,7 +9297,7 @@ function setCreateMode(mode){
   const em=document.getElementById('cr-event-mode'); if(em) em.style.display=mode==='event'?'':'none';
 }
 function createEvent(){
-  if(!canManageRaids()){toast('Raid Leaders & Officers only','err');return;}
+  if(!canCreateEvent()){toast('You don\'t have permission to create events','err');return;}
   const name=document.getElementById('ev-name').value.trim();
   const date=document.getElementById('ev-date').value;
   const start=document.getElementById('ev-start').value;
@@ -9282,7 +9307,7 @@ function createEvent(){
   if(!name){toast('Enter an event name','err');return;}
   if(!date){toast('Select a date','err');return;}
   if(date<todayKey()){toast('Cannot create an event in the past','err');return;}
-  const ev={id:genId(),type:'event',name,date,start,end,extra:0,max:0,rl,notes:desc,signedUp:[],confirmed:[],attended:[],signupStatus:{},status:isPast(date)?'completed':'upcoming',rosterPosted:false,pug:false,cleanup:false,raidGroups:[]};
+  const ev={id:genId(),type:'event',name,date,start,end,extra:0,max:0,rl,creatorUid:(typeof _uid!=='undefined'?_uid:null),notes:desc,signedUp:[],confirmed:[],attended:[],signupStatus:{},status:isPast(date)?'completed':'upcoming',rosterPosted:false,pug:false,cleanup:false,raidGroups:[]};
   raidSchedule.push(ev);
   saveRaids();renderRaids();renderCalendar();toast(`Event "${name}" created!`,'ok');
   document.getElementById('ev-name').value='';document.getElementById('ev-desc').value='';

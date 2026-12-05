@@ -31,6 +31,10 @@ const leads = raid => `${at('raids/', E(raid), '/leaderUid')}.val() === auth.uid
 const RAID_MANAGER = raid => `(${GL} || ${OFFICER} || (${RAIDLEAD} && ${leads(raid)}))`;
 // Character k (an expression) is the signed-in user's: they own it, or it's an alt of their main
 const mine = k => `(auth != null && (${at('owners/', E(k))}.val() === auth.uid || (${at('users/', E('auth.uid'), '/main')}.isString() && ${at('alts/', E(MAIN), '/', E(k))}.exists())))`;
+// The signed-in user is a Guild Effort member (their main is enrolled)
+const GE_MEMBER = `(auth != null && ${at('ge/players/', E(MAIN), '/data/isGEMember')}.val() === true)`;
+// A Guild Effort member may create and manage only the events they created (type:'event', own creatorUid) - never raids
+const GE_EVENT = `(${GE_MEMBER} && ((!data.exists() && newData.child('type').val() === 'event' && newData.child('creatorUid').val() === auth.uid) || (data.child('type').val() === 'event' && data.child('creatorUid').val() === auth.uid && (!newData.exists() || (newData.child('type').val() === 'event' && newData.child('creatorUid').val() === auth.uid)))))`;
 
 // Profile fields of members/$k stay as they were (for staff edits of someone else's character)
 const PROFILE_SAME = ['spec', 'flexSpec', 'type', 'timezone'].map(f => `newData.child('${f}').val() === data.child('${f}').val()`).join(' && ');
@@ -117,10 +121,13 @@ const rules = {
       raids: {
         '.read': true,
         $raid: {
+          // Staff manage raids and events; a Guild Effort member may create and manage only
+          // the events they created (type:'event' with their own creatorUid) - never raids.
           '.write': `${GL}
             || (${OFFICER} && (!newData.exists() || newData.child('leaderUid').val() === data.child('leaderUid').val()))
             || (${RAIDLEAD} && ((!data.exists() && newData.child('leaderUid').val() === auth.uid)
-                || (data.child('leaderUid').val() === auth.uid && (!newData.exists() || newData.child('leaderUid').val() === auth.uid))))`,
+                || (data.child('leaderUid').val() === auth.uid && (!newData.exists() || newData.child('leaderUid').val() === auth.uid))))
+            || ${GE_EVENT}`,
         },
       },
       signups: {

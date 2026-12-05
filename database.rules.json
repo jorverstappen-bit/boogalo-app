@@ -72,7 +72,7 @@
       "raids": {
         ".read": true,
         "$raid": {
-          ".write": "(auth != null && root.child('whaapp-v2/users/'+auth.uid+'/role').val() === 'gl') || ((auth != null && root.child('whaapp-v2/users/'+auth.uid+'/role').val() === 'officer') && (!newData.exists() || newData.child('leaderUid').val() === data.child('leaderUid').val())) || ((auth != null && root.child('whaapp-v2/users/'+auth.uid+'/role').val() === 'rl') && ((!data.exists() && newData.child('leaderUid').val() === auth.uid) || (data.child('leaderUid').val() === auth.uid && (!newData.exists() || newData.child('leaderUid').val() === auth.uid))))"
+          ".write": "(auth != null && root.child('whaapp-v2/users/'+auth.uid+'/role').val() === 'gl') || ((auth != null && root.child('whaapp-v2/users/'+auth.uid+'/role').val() === 'officer') && (!newData.exists() || newData.child('leaderUid').val() === data.child('leaderUid').val())) || ((auth != null && root.child('whaapp-v2/users/'+auth.uid+'/role').val() === 'rl') && ((!data.exists() && newData.child('leaderUid').val() === auth.uid) || (data.child('leaderUid').val() === auth.uid && (!newData.exists() || newData.child('leaderUid').val() === auth.uid)))) || ((auth != null && root.child('whaapp-v2/ge/players/'+root.child('whaapp-v2/users/'+auth.uid+'/main').val()+'/data/isGEMember').val() === true) && ((!data.exists() && newData.child('type').val() === 'event' && newData.child('creatorUid').val() === auth.uid) || (data.child('type').val() === 'event' && data.child('creatorUid').val() === auth.uid && (!newData.exists() || (newData.child('type').val() === 'event' && newData.child('creatorUid').val() === auth.uid)))))"
         }
       },
       "signups": {

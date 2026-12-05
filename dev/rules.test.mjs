@@ -159,6 +159,29 @@ test('Guild Effort: own requests yes, approving yourself no; bank only for GE me
   await assertFails(set(r(as('m2'), 'ge/extra'), [{ id: 'x' }]));
 });
 
+test('Guild Effort members organise events (own events only), never raids', async () => {
+  // Bob (m2) is a GE member; Alice (m1) is not.
+  await assertSucceeds(set(r(as('m2'), 'raids/ev1'), { id: 'ev1', type: 'event', name: 'Herb farm', date: '2026-12-20', creatorUid: 'm2' }));
+  // can't create a raid, or an event stamped as someone else's / without type=event
+  await assertFails(set(r(as('m2'), 'raids/r9'), { id: 'r9', name: 'Molten Core', date: '2026-12-20', leaderUid: 'm2' }));
+  await assertFails(set(r(as('m2'), 'raids/ev2'), { id: 'ev2', type: 'event', name: 'x', creatorUid: 'gl1' }));
+  // a non-GE member can't create events at all
+  await assertFails(set(r(as('m1'), 'raids/ev3'), { id: 'ev3', type: 'event', name: 'x', creatorUid: 'm1' }));
+  // can't hijack an existing raid by rewriting it as an event
+  await assertFails(set(r(as('m2'), 'raids/r1'), { id: 'r1', type: 'event', name: 'x', creatorUid: 'm2' }));
+});
+
+test('a Guild Effort member edits and deletes only the events they created', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    await set(ref(ctx.database(), `${NS}/raids/evB`), { id: 'evB', type: 'event', name: 'Bob night', date: '2026-12-21', creatorUid: 'm2' });
+    await set(ref(ctx.database(), `${NS}/raids/evC`), { id: 'evC', type: 'event', name: 'Carol night', date: '2026-12-22', creatorUid: 'other' });
+  });
+  await assertSucceeds(set(r(as('m2'), 'raids/evB'), { id: 'evB', type: 'event', name: 'Bob night (moved)', date: '2026-12-23', creatorUid: 'm2' }));
+  await assertSucceeds(remove(r(as('m2'), 'raids/evB')));
+  await assertFails(set(r(as('m2'), 'raids/evC'), { id: 'evC', type: 'event', name: 'hijack', date: '2026-12-22', creatorUid: 'm2' }));
+  await assertFails(remove(r(as('m2'), 'raids/evC')));
+});
+
 // ── Applications ─────────────────────────────────────────────────
 test('anyone can send a new pending application, nothing more', async () => {
   await assertSucceeds(set(r(guest(), 'applications/a2'), { id: 'a2', name: 'New Person', status: 'pending', note: 'hi' }));

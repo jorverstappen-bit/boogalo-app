@@ -201,6 +201,8 @@ function initFirebaseSync(){
 // doesn't send writes that would be refused (one refused path fails the whole
 // update). The rules are what actually enforce it.
 function _isMine(k){ return (typeof getMyChars==='function'?getMyChars():[]).some(n=>charKey(n)===k); }
+// The signed-in user is a Guild Effort member (may organise events)
+function _isGEActor(){ return !!(guildEffortData[charFromKey(_userRec?.main||'')]?.isGEMember); }
 // The raid a raids/signups/operaVotes path belongs to is led by the signed-in user
 function _leadsRaid(raidId,val,prev){
   const r=raidSchedule.find(x=>x.id===raidId);
@@ -228,6 +230,12 @@ function _canWrite(key,path,val,prev){
     case 'alts': return (_nodeData.owners||{})[seg[1]]===_uid;
     case 'signups': case 'operaVotes': return _isMine(seg[2]);
     case 'leaves': { const ck=(val||JSON.parse(prev||'{}')).ck; return _isMine(ck); }
+    case 'raids': {
+      // Guild Effort members may create and manage only the events they created (never raids).
+      if(!_isGEActor()) return false;
+      if(val){ if(val.type!=='event'||val.creatorUid!==_uid) return false; if(prev===undefined) return true; const o=JSON.parse(prev); return o.type==='event'&&o.creatorUid===_uid; }
+      const old=JSON.parse(prev||'{}'); return old.type==='event'&&old.creatorUid===_uid; // delete own event
+    }
     case 'quests': return val!==null||JSON.parse(prev||'{}').uid===_uid;
     case 'ge':
       if(seg[1]==='players') return _isMine(seg[2]);
