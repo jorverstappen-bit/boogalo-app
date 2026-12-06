@@ -1191,7 +1191,7 @@ button.acct-name:focus-visible{outline:2px solid var(--acct);outline-offset:2px;
       <section class="cr-s">
         <h2>Raid</h2>
         <div class="cr-prev" id="cr-prev" aria-hidden="true" style="display:none"></div>
-        <label class="alb"><span>Raid name</span><select id="cr-name" onchange="crNameChange()"><option>Molten Core</option><option>Blackwing Lair</option><option>Ahn'Qiraj Temple (AQ40)</option><option>Ruins of Ahn'Qiraj (AQ20)</option><option>Zul'Gurub</option><option>Blackmaw Hold</option><option>Onyxia's Lair</option><option>Naxxramas</option><option>Custom</option></select></label>
+        <label class="alb"><span>Raid name</span><select id="cr-name" onchange="crNameChange()"><option>Molten Core</option><option>Blackwing Lair</option><option>Ahn'Qiraj Temple (AQ40)</option><option>Ruins of Ahn'Qiraj (AQ20)</option><option>Zul'Gurub</option><option>Barrow Deeps</option><option>Onyxia's Lair</option><option>Naxxramas</option><option>Custom</option></select></label>
         <div class="alb"><span id="cr-size-l">Raid size</span>
           <div class="seg sp" id="cr-size" role="group" aria-labelledby="cr-size-l">
             <button type="button" data-n="10" aria-pressed="false" onclick="crSize(10)">10-man</button>
@@ -9248,7 +9248,7 @@ function renderCreateRaid(){
 // Known raids with a fixed size and recommended composition. Used to default the
 // size picker and prefill the notes/summary. Raids not listed fall back to the size regex.
 const RAID_INFO={
-  'Blackmaw Hold':{size:20,tanks:2,healers:'4-5'},
+  'Barrow Deeps':{size:20,tanks:2,healers:'4-5'},
 };
 function crNameChange(){
   const name=document.getElementById('cr-name')?.value||'';
