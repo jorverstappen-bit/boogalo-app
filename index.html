@@ -1191,7 +1191,7 @@ button.acct-name:focus-visible{outline:2px solid var(--acct);outline-offset:2px;
       <section class="cr-s">
         <h2>Raid</h2>
         <div class="cr-prev" id="cr-prev" aria-hidden="true" style="display:none"></div>
-        <label class="alb"><span>Raid name</span><select id="cr-name" onchange="crNameChange()"><option>Molten Core</option><option>Blackwing Lair</option><option>Ahn'Qiraj Temple (AQ40)</option><option>Ruins of Ahn'Qiraj (AQ20)</option><option>Zul'Gurub</option><option>Onyxia's Lair</option><option>Naxxramas</option><option>Custom</option></select></label>
+        <label class="alb"><span>Raid name</span><select id="cr-name" onchange="crNameChange()"><option>Molten Core</option><option>Blackwing Lair</option><option>Ahn'Qiraj Temple (AQ40)</option><option>Ruins of Ahn'Qiraj (AQ20)</option><option>Zul'Gurub</option><option>Blackmaw Hold</option><option>Onyxia's Lair</option><option>Naxxramas</option><option>Custom</option></select></label>
         <div class="alb"><span id="cr-size-l">Raid size</span>
           <div class="seg sp" id="cr-size" role="group" aria-labelledby="cr-size-l">
             <button type="button" data-n="10" aria-pressed="false" onclick="crSize(10)">10-man</button>
@@ -9245,12 +9245,26 @@ function renderCreateRaid(){
   const ed=document.getElementById('ev-date'); if(ed) ed.min=todayKey();
 }
 // Default the Max Players field to the picked raid's size.
+// Known raids with a fixed size and recommended composition. Used to default the
+// size picker and prefill the notes/summary. Raids not listed fall back to the size regex.
+const RAID_INFO={
+  'Blackmaw Hold':{size:20,tanks:2,healers:'4-5'},
+};
 function crNameChange(){
   const name=document.getElementById('cr-name')?.value||'';
   const maxEl=document.getElementById('cr-max');
   if(!maxEl) return;
+  const info=RAID_INFO[name];
   // Classic raid sizes: ZG / Ruins of AQ (AQ20) are 20-man; everything else defaults to 40.
-  maxEl.value=/zul.?gurub|\bzg\b|ruins|aq20/i.test(name)?20:40;
+  maxEl.value=info?info.size:(/zul.?gurub|\bzg\b|ruins|aq20/i.test(name)?20:40);
+  // Prefill the comp requirement into notes (only when empty or still our auto-text).
+  const notesEl=document.getElementById('cr-notes');
+  if(notesEl){
+    const auto=info?`Needs ${info.tanks} tanks, ${info.healers} healers.`:'';
+    const cur=notesEl.value.trim();
+    if(info && (cur===''||/^Needs \d/.test(cur))) notesEl.value=auto;
+    else if(!info && /^Needs \d/.test(cur)) notesEl.value='';
+  }
   const pv=document.getElementById('cr-prev');
   if(pv){ const bg=raidBgStyle(name); pv.style.cssText=bg?bg:'display:none'; }
   crSize(parseInt(maxEl.value));
@@ -9268,7 +9282,9 @@ function crSummary(){
   const date=v('cr-date'), st=v('cr-start'), en=v('cr-end');
   const rlEl=document.getElementById('cr-rl');
   const lead=rlEl?(rlEl.tagName==='SELECT'?(rlEl.options[rlEl.selectedIndex]?.text||''):rlEl.textContent.trim()):'';
-  const parts=[v('cr-name'),v('cr-max')+'-man',date?fmtKey(date):'No date yet',st?(st+(en?'–'+en:'')):'',lead&&lead!=='No leader yet'?'led by '+lead:''].filter(Boolean);
+  const info=RAID_INFO[v('cr-name')];
+  const comp=info?`${info.tanks} tanks · ${info.healers} healers`:'';
+  const parts=[v('cr-name'),v('cr-max')+'-man',comp,date?fmtKey(date):'No date yet',st?(st+(en?'–'+en:'')):'',lead&&lead!=='No leader yet'?'led by '+lead:''].filter(Boolean);
   el.textContent=parts.join(' · ');
 }
 function createRaid(){
