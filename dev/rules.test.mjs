@@ -27,7 +27,7 @@ beforeEach(async () => {
         users: { gl1: { main: 'Gl', role: 'gl' }, rl1: { main: 'Rl', role: 'rl' }, off1: { main: 'Off', role: 'officer' }, m1: { main: 'Alice', role: 'member' }, m2: { main: 'Bob', role: 'member' } },
         owners: { Gl: 'gl1', Rl: 'rl1', Off: 'off1', Alice: 'm1', Bob: 'm2' },
         loginIndex: { Alice: 'a@whaapp.invalid', Bob: 'b@whaapp.invalid' },
-        alts: { Alice: { Alicealt: 'Alicealt' } },
+        alts: { Alice: { Alicealt: 'Alicealt', AliceProf: 'AliceProf' } },
         members: { Alice: { name: 'Alice' }, Bob: { name: 'Bob' }, Carol: { name: 'Carol' } },
         raids: { r1: { id: 'r1', name: 'Molten Core', date: '2026-11-01', leaderUid: 'rl1' }, r2: { id: 'r2', name: 'Onyxia', date: '2026-11-04', leaderUid: 'gl1' } },
         signups: { r1: { Bob: { name: 'Bob', status: 'ready', at: 1 } }, r2: { Bob: { name: 'Bob', status: 'ready', at: 1 } } },
@@ -35,7 +35,7 @@ beforeEach(async () => {
         applications: { a1: { id: 'a1', name: 'Applicant', status: 'pending' } },
         quests: { q1: { id: 'q1', title: 'Farm herbs', uid: 'm2' } },
         leaves: { l1: { id: 'l1', name: 'Bob', ck: 'Bob', from: '2026-11-01', to: '2026-11-03' } },
-        ge: { players: { Alice: { name: 'Alice', data: { isGEMember: false } }, Bob: { name: 'Bob', data: { isGEMember: true } } }, bank: { flask: 2 } },
+        ge: { players: { Alice: { name: 'Alice', data: { isGEMember: false } }, Bob: { name: 'Bob', data: { isGEMember: true } }, AliceProf: { name: 'AliceProf', profs: [{ prof: 'Alchemy', spec: '' }] } }, bank: { flask: 2 } },
         staff: { weights: { Alice: { Tank: 3 } }, groups: [['Alice']] },
       },
       whaapp: { roster: [{ name: 'OldPlayer' }] },
@@ -154,6 +154,10 @@ test('Guild Effort: own requests yes, approving yourself no; bank only for GE me
   // Creating it to apply (isGEMember stays false) must work; self-granting membership must not.
   await assertSucceeds(set(r(as('m1'), 'ge/players/Alicealt'), { name: 'Alicealt', data: { isGEMember: false, pending: true } }));
   await assertFails(set(r(as('m1'), 'ge/players/Alicealt'), { name: 'Alicealt', data: { isGEMember: true } }));
+  // Applicant whose ge/players node already exists holding only professions (no `data`).
+  // The node exists but isGEMember doesn't, so applying (creating `data`) must work.
+  await assertSucceeds(set(r(as('m1'), 'ge/players/AliceProf'), { name: 'AliceProf', profs: [{ prof: 'Alchemy', spec: '' }], data: { isGEMember: false, pending: true } }));
+  await assertFails(set(r(as('m1'), 'ge/players/AliceProf'), { name: 'AliceProf', profs: [{ prof: 'Alchemy', spec: '' }], data: { isGEMember: true } }));
   await assertFails(set(r(as('m1'), 'ge/bank/flask'), 5));
   await assertSucceeds(set(r(as('m2'), 'ge/bank/flask'), 5));
   await assertFails(set(r(as('m2'), 'ge/extra'), [{ id: 'x' }]));

@@ -173,9 +173,11 @@ const rules = {
         players: {
           $k: {
             // own requests / professions; Guild Effort membership and contributions are staff-only.
-            // First-time applicants have no record yet, so on creation allow it as long as they
-            // aren't self-granting membership; once the record exists, those fields can't change.
-            '.write': `${STAFF} || (${mine('$k')} && (data.exists() ? (newData.child('data/isGEMember').val() === data.child('data/isGEMember').val() && newData.child('data/lastContrib').val() === data.child('data/lastContrib').val()) : (newData.child('data/isGEMember').val() !== true && (!newData.child('data/lastContrib').exists() || newData.child('data/lastContrib').val() === ''))))`,
+            // Key off whether each guarded field already exists, not whether the node exists: a
+            // member can already have a ge/players record holding only professions (no `data`), and
+            // applying must still be allowed. If isGEMember/lastContrib already exist they can't
+            // change; if they don't, the applicant may create them but not self-grant membership.
+            '.write': `${STAFF} || (${mine('$k')} && (data.child('data/isGEMember').exists() ? newData.child('data/isGEMember').val() === data.child('data/isGEMember').val() : newData.child('data/isGEMember').val() !== true) && (data.child('data/lastContrib').exists() ? newData.child('data/lastContrib').val() === data.child('data/lastContrib').val() : (!newData.child('data/lastContrib').exists() || newData.child('data/lastContrib').val() === '')))`,
           },
         },
         bank: { '.write': `${STAFF} || (auth != null && ${at('ge/players/', E(MAIN), '/data/isGEMember')}.val() === true)` },
