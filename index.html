@@ -984,7 +984,7 @@ button.acct-name:focus-visible{outline:2px solid var(--acct);outline-offset:2px;
       <div class="fg" style="min-width:90px"><span class="fl">First name</span><input id="np-first" placeholder="First"></div>
       <div class="fg" style="min-width:90px"><span class="fl">Last name</span><input id="np-last" placeholder="Last name"></div>
       <div class="fg"><span class="fl">Class</span><select id="np-cls" onchange="updateNPSpecs()"><option>Druid</option><option>Hunter</option><option>Mage</option><option>Paladin</option><option>Priest</option><option>Rogue</option><option>Shaman</option><option>Warlock</option><option>Warrior</option></select></div>
-      <div class="fg"><span class="fl">Spec</span><select id="np-spec"></select></div>
+      <div class="fg"><span class="fl">Spec</span><select id="np-spec" onchange="updateNPRole()"></select></div>
       <div class="fg"><span class="fl">Role</span><select id="np-role"><option>Healer</option><option>Melee</option><option>Ranged</option><option>Tank</option></select></div>
       <div class="fg" style="min-width:90px"><span class="fl">Flex Spec</span><input id="np-flex" placeholder="Optional"></div>
       <button class="btn btn-s" onclick="addPlayerManual()" style="margin-top:14px"><i class="ti ti-plus"></i>Add</button>
@@ -1380,6 +1380,20 @@ const SPEC_ROLE={
   Elemental:'Ranged',Balance:'Ranged',
 };
 const CLASS_SPECS={Warrior:['Arms','Fury','Protection'],Paladin:['Holy','Protection','Retribution'],Hunter:['Beast Mastery','Marksmanship','Survival'],Rogue:['Assassination','Combat','Subtlety'],Priest:['Discipline','Holy','Shadow'],Shaman:['Elemental','Enhancement','Restoration'],Mage:['Arcane','Fire','Frost'],Warlock:['Affliction','Demonology','Destruction'],Druid:['Balance','Feral','Restoration']};
+// Roles a single spec can fill. Feral is the only dual-role spec (Tank or Melee DPS).
+function rolesForSpec(spec){
+  if(!spec) return [];
+  if(DUAL_ROLE_SPECS.has(spec)) return ['Tank','Melee'];
+  const r=SPEC_ROLE[spec]; return r?[r]:[];
+}
+// Roles a player may be assigned to: only those their main spec or off-spec can fill.
+// Falls back to the class's full role list if neither spec resolves (old/partial data).
+function allowedRolesFor(p){
+  const order=['Tank','Healer','Melee','Ranged'];
+  const set=new Set([...rolesForSpec(p&&p.spec),...rolesForSpec(p&&p.flexSpec)]);
+  const roles=order.filter(r=>set.has(r));
+  return roles.length?roles:((CLASS_ROLES[p&&p.cls]||order).slice());
+}
 const PROFESSIONS_PRIMARY=['Alchemy','Blacksmithing','Enchanting','Engineering','Herbalism','Leatherworking','Mining','Skinning','Tailoring'];
 const PROFESSIONS_SECONDARY=['Cooking','First Aid','Fishing'];
 
@@ -1413,13 +1427,17 @@ function saveWeights(){
 }
 function saveRaids(){try{localStorage.setItem('whaapp-raids',JSON.stringify(raidSchedule));}catch(e){}fbSet('raids',raidSchedule);}
 // Correct any roster player whose role doesn't match their main spec.
-// Runs on load to fix stale data (e.g. from swapSpecs before the role-sync fix).
-// Feral druids can tank OR melee DPS, so their role is a real choice - never force it.
+// Runs on load to fix stale data. A player may hold any role their main spec OR off-spec
+// can fill (Feral = Tank or Melee), so we only correct a role that no spec supports -
+// valid main- and off-spec choices are kept. Invalid ones fall back to the main-spec role.
 const DUAL_ROLE_SPECS=new Set(['Feral']);
 function normalizeRosterRoles(){
   ROSTER.forEach(p=>{
-    if(DUAL_ROLE_SPECS.has(p.spec)) return;
-    const role=SPEC_ROLE[p.spec];if(role&&p.type!==role)p.type=role;
+    if(p.type==='Mage Tank') return; // special assignment, leave as-is
+    const allowed=allowedRolesFor(p);
+    if(allowed.includes(p.type)) return;
+    const mainRole=SPEC_ROLE[p.spec];
+    p.type=(mainRole&&allowed.includes(mainRole))?mainRole:(allowed[0]||p.type);
   });
 }
 // Mark any raid whose date has passed as 'completed' so stats are always accurate.
@@ -4839,7 +4857,7 @@ function renderRoster(){
       ?`${esc(p.cls)} · <select class="rsel" aria-label="Main spec for ${esc(p.name)}" onchange="setPlayerSpec(${jsArg(p.name)},'spec',this.value)">${specs.map(x=>`<option value="${esc(x)}" ${x===p.spec?'selected':''}>${esc(x)}</option>`).join('')}</select><select class="rsel off" aria-label="Off-spec for ${esc(p.name)}" onchange="setPlayerSpec(${jsArg(p.name)},'flexSpec',this.value)"><option value="">No off-spec</option>${(CLASS_SPECS[p.cls]||[]).map(x=>`<option value="${esc(x)}" ${x===p.flexSpec?'selected':''}>${esc(x)}</option>`).join('')}</select>`
       :`${esc(p.cls)} · ${esc(p.spec)}${p.flexSpec?`<span class="off"> / ${esc(p.flexSpec)}</span>`:''}`;
     const roleCell=isMyChar(p.name)
-      ?`<span class="rrole"><i aria-hidden="true" style="background:${rcol}"></i><select class="rsel" aria-label="Role for ${esc(p.name)}" onchange="setPlayerRole(${jsArg(p.name)},this.value)">${['Healer','Melee','Ranged','Tank'].map(x=>`<option ${p.type===x?'selected':''}>${x}</option>`).join('')}${p.type==='Mage Tank'?'<option selected>Mage Tank</option>':''}</select></span>`
+      ?`<span class="rrole"><i aria-hidden="true" style="background:${rcol}"></i><select class="rsel" aria-label="Role for ${esc(p.name)}" onchange="setPlayerRole(${jsArg(p.name)},this.value)">${allowedRolesFor(p).map(x=>`<option ${p.type===x?'selected':''}>${x}</option>`).join('')}${p.type==='Mage Tank'?'<option selected>Mage Tank</option>':''}</select></span>`
       :`<span class="rrole"><i aria-hidden="true" style="background:${rcol}"></i>${esc(p.type)}</span>`;
     const pf=profNames(p);
     const ans=raid?raidAnswer(raid,p.name):'', aui=ANSWER_UI[ans];
@@ -4871,10 +4889,17 @@ function updateNPSpecs(){
   const roleSel=document.getElementById('np-role');
   if(!specSel) return;
   specSel.innerHTML=(CLASS_SPECS[cls]||[]).map(sp=>`<option>${sp}</option>`).join('');
-  if(roleSel){
-    const allowed=(CLASS_ROLES[cls]||['Healer','Melee','Ranged','Tank']).slice().sort();
-    roleSel.innerHTML=allowed.map(r=>`<option>${r}</option>`).join('');
-  }
+  updateNPRole();
+}
+// Role options for the "add player" form follow the selected main spec (Feral = Tank/Melee),
+// falling back to the class's roles if no spec is chosen yet.
+function updateNPRole(){
+  const cls=document.getElementById('np-cls')?.value;
+  const spec=document.getElementById('np-spec')?.value;
+  const roleSel=document.getElementById('np-role'); if(!roleSel) return;
+  let allowed=rolesForSpec(spec);
+  if(!allowed.length) allowed=(CLASS_ROLES[cls]||['Tank','Healer','Melee','Ranged']).slice();
+  roleSel.innerHTML=allowed.map(r=>`<option>${r}</option>`).join('');
 }
 function showGuildSignup(){ authTab('join'); }
 function updateGSSpecs(){
@@ -5037,10 +5062,12 @@ function setPlayerSpec(name, field, value){
   const p=gp(name);
   if(!p||!isMyChar(name)) return;
   p[field]=value;
-  // When main spec changes, auto-update the role to match
-  if(field==='spec'){
-    const role=SPEC_ROLE[value];
-    if(role) p.type=role;
+  // Keep the role valid for the new main/off-spec combo. Only correct it when the current
+  // role is no longer supported by either spec; a still-valid off-spec role is preserved.
+  const allowed=allowedRolesFor(p);
+  if(p.type!=='Mage Tank' && !allowed.includes(p.type)){
+    const r=SPEC_ROLE[p.spec];
+    p.type=(r&&allowed.includes(r))?r:(allowed[0]||p.type);
   }
   saveRoster();
   if(field==='spec') maybeSyncGE(name);
@@ -5051,6 +5078,10 @@ function setPlayerSpec(name, field, value){
 function setPlayerRole(name, role){
   const p=gp(name);
   if(!p||!isMyChar(name)) return;
+  if(role!=='Mage Tank' && !allowedRolesFor(p).includes(role)){
+    toast(`${name} has no ${role} spec - set it as a main or off-spec first`,'err');
+    renderRoster?.(); return;
+  }
   p.type=role;
   saveRoster();
   maybeSyncGE(name);
@@ -8278,10 +8309,14 @@ function roleMenu(raidId,name,ev){
   closeRoleMenu();
   const r=raidSchedule.find(x=>x.id===raidId);if(!r||!canManageRaids(raidSchedule.find(x=>x.id===raidId)))return;
   const cur=raidRole(r,name);
+  // Only offer roles this player's main spec or off-spec can fill.
+  const p=gp(name);
+  const allowed=p?allowedRolesFor(p):RAID_ROLES;
+  const roles=RAID_ROLES.filter(x=>allowed.includes(x));
   const menu=document.createElement('div');
   menu.id='role-menu';
   menu.style.cssText='position:fixed;z-index:9999;background:var(--bg2);border:1px solid var(--borderl);border-radius:9px;padding:5px;box-shadow:0 8px 24px rgba(0,0,0,.45);display:flex;gap:3px';
-  menu.innerHTML=RAID_ROLES.map(role=>`<span onclick="event.stopPropagation();setRaidRoleAssign(${jsArg(raidId)},${jsArg(name)},${jsArg(role)})" title="${role}" style="cursor:pointer;padding:5px 7px;border-radius:6px;font-size:16px;line-height:1;${role===cur?'background:var(--accg);box-shadow:0 0 0 1px var(--acc) inset':''}" onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background='${role===cur?'var(--accg)':''}'">${roleEmojiRaw(role)}</span>`).join('');
+  menu.innerHTML=(roles.length?roles:RAID_ROLES).map(role=>`<span onclick="event.stopPropagation();setRaidRoleAssign(${jsArg(raidId)},${jsArg(name)},${jsArg(role)})" title="${role}" style="cursor:pointer;padding:5px 7px;border-radius:6px;font-size:16px;line-height:1;${role===cur?'background:var(--accg);box-shadow:0 0 0 1px var(--acc) inset':''}" onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background='${role===cur?'var(--accg)':''}'">${roleEmojiRaw(role)}</span>`).join('');
   document.body.appendChild(menu);
   const rect=(ev&&ev.target?ev.target:document.body).getBoundingClientRect();
   menu.style.left=Math.max(8,Math.min(rect.left, window.innerWidth-menu.offsetWidth-8))+'px';
@@ -8291,6 +8326,8 @@ function roleMenu(raidId,name,ev){
 function setRaidRoleAssign(raidId,name,role){
   if(!canManageRaids(raidSchedule.find(x=>x.id===raidId)))return;
   const r=raidSchedule.find(x=>x.id===raidId);if(!r)return;
+  const p=gp(name);
+  if(p && role!=='Mage Tank' && !allowedRolesFor(p).includes(role)){ toast(`${name} has no ${role} spec`,'err'); return; }
   if(!r.roleAssign)r.roleAssign={};
   r.roleAssign[name]=role;
   // If no longer a healer, drop any healer assignment they had
