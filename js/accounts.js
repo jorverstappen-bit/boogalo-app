@@ -209,7 +209,9 @@ function raidLeaderField(id,r){
     const opts=raidLeaderOptions();
     return `<select id="${esc(id)}" style="width:100%"><option value="">No leader yet</option>${opts.map(o=>`<option value="${esc(o.uid)}" ${o.uid===cur?'selected':''}>${esc(o.name)}</option>`).join('')}</select>`;
   }
-  const name=r?(r.leaderUid?(r.rl||'-'):'Not assigned yet'):(_role==='rl'?CURRENT_USER?.name:'Assigned by the Guild Leader');
+  // A Raid Leader, or a Guild Effort member creating a raid, leads what they create.
+  const self=(typeof isGEActor==='function'&&isGEActor());
+  const name=r?(r.leaderUid?(r.rl||'-'):'Not assigned yet'):((_role==='rl'||self)?CURRENT_USER?.name:'Assigned by the Guild Leader');
   return `<div id="${esc(id)}" style="height:36px;display:flex;align-items:center;color:var(--t2)">${esc(name||'-')}</div>`;
 }
 // What the form decided: { leaderUid, rl (display name) }
@@ -221,6 +223,7 @@ function readRaidLeader(id,r){
   }
   if(r) return { leaderUid:r.leaderUid||null, rl:r.rl||'TBD' };  // only the Guild Leader reassigns
   if(_role==='rl') return { leaderUid:_uid, rl:CURRENT_USER?.name||'TBD' };  // a Raid Leader leads what they create
+  if(typeof isGEActor==='function'&&isGEActor()) return { leaderUid:_uid, rl:CURRENT_USER?.name||'TBD' };  // a GE member leads the raid they create
   return { leaderUid:null, rl:'TBD' };
 }
 

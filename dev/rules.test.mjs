@@ -163,27 +163,34 @@ test('Guild Effort: own requests yes, approving yourself no; bank only for GE me
   await assertFails(set(r(as('m2'), 'ge/extra'), [{ id: 'x' }]));
 });
 
-test('Guild Effort members organise events (own events only), never raids', async () => {
+test('Guild Effort members create raids and events they own, but not for others', async () => {
   // Bob (m2) is a GE member; Alice (m1) is not.
   await assertSucceeds(set(r(as('m2'), 'raids/ev1'), { id: 'ev1', type: 'event', name: 'Herb farm', date: '2026-12-20', creatorUid: 'm2' }));
-  // can't create a raid, or an event stamped as someone else's / without type=event
-  await assertFails(set(r(as('m2'), 'raids/r9'), { id: 'r9', name: 'Molten Core', date: '2026-12-20', leaderUid: 'm2' }));
+  // can now create a raid they own (creatorUid is theirs)
+  await assertSucceeds(set(r(as('m2'), 'raids/r9'), { id: 'r9', name: 'Barrow Deeps', date: '2026-12-20', leaderUid: 'm2', creatorUid: 'm2' }));
+  // can't create a raid/event stamped as someone else's, or with no creatorUid
   await assertFails(set(r(as('m2'), 'raids/ev2'), { id: 'ev2', type: 'event', name: 'x', creatorUid: 'gl1' }));
-  // a non-GE member can't create events at all
+  await assertFails(set(r(as('m2'), 'raids/r10'), { id: 'r10', name: 'Barrow Deeps', date: '2026-12-20', leaderUid: 'm2' }));
+  // a non-GE member can't create raids or events at all
   await assertFails(set(r(as('m1'), 'raids/ev3'), { id: 'ev3', type: 'event', name: 'x', creatorUid: 'm1' }));
-  // can't hijack an existing raid by rewriting it as an event
-  await assertFails(set(r(as('m2'), 'raids/r1'), { id: 'r1', type: 'event', name: 'x', creatorUid: 'm2' }));
+  await assertFails(set(r(as('m1'), 'raids/r11'), { id: 'r11', name: 'Barrow Deeps', date: '2026-12-20', leaderUid: 'm1', creatorUid: 'm1' }));
+  // can't hijack an existing staff raid (no creatorUid, or not theirs)
+  await assertFails(set(r(as('m2'), 'raids/r1'), { id: 'r1', name: 'x', date: '2026-12-20', creatorUid: 'm2' }));
 });
 
-test('a Guild Effort member edits and deletes only the events they created', async () => {
+test('a Guild Effort member edits, runs sign-ups for, and deletes only the raids they created', async () => {
   await env.withSecurityRulesDisabled(async ctx => {
-    await set(ref(ctx.database(), `${NS}/raids/evB`), { id: 'evB', type: 'event', name: 'Bob night', date: '2026-12-21', creatorUid: 'm2' });
-    await set(ref(ctx.database(), `${NS}/raids/evC`), { id: 'evC', type: 'event', name: 'Carol night', date: '2026-12-22', creatorUid: 'other' });
+    await set(ref(ctx.database(), `${NS}/raids/rB`), { id: 'rB', name: 'Barrow Deeps', date: '2026-12-21', leaderUid: 'm2', creatorUid: 'm2' });
+    await set(ref(ctx.database(), `${NS}/raids/rC`), { id: 'rC', name: 'Hyjal Summit', date: '2026-12-22', leaderUid: 'rl1', creatorUid: 'other' });
   });
-  await assertSucceeds(set(r(as('m2'), 'raids/evB'), { id: 'evB', type: 'event', name: 'Bob night (moved)', date: '2026-12-23', creatorUid: 'm2' }));
-  await assertSucceeds(remove(r(as('m2'), 'raids/evB')));
-  await assertFails(set(r(as('m2'), 'raids/evC'), { id: 'evC', type: 'event', name: 'hijack', date: '2026-12-22', creatorUid: 'm2' }));
-  await assertFails(remove(r(as('m2'), 'raids/evC')));
+  // owns rB: edit it, manage anyone's sign-up in it, then delete it
+  await assertSucceeds(set(r(as('m2'), 'raids/rB'), { id: 'rB', name: 'Barrow Deeps (moved)', date: '2026-12-23', leaderUid: 'm2', creatorUid: 'm2' }));
+  await assertSucceeds(set(r(as('m2'), 'signups/rB/Carol'), { name: 'Carol', status: 'bench', at: 7 }));
+  await assertSucceeds(remove(r(as('m2'), 'raids/rB')));
+  // does not own rC: can't edit it, run its sign-ups, or delete it
+  await assertFails(set(r(as('m2'), 'raids/rC'), { id: 'rC', name: 'hijack', date: '2026-12-22', leaderUid: 'm2', creatorUid: 'm2' }));
+  await assertFails(set(r(as('m2'), 'signups/rC/Carol'), { name: 'Carol', status: 'bench', at: 7 }));
+  await assertFails(remove(r(as('m2'), 'raids/rC')));
 });
 
 // ── Applications ─────────────────────────────────────────────────

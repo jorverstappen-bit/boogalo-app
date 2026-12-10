@@ -859,7 +859,7 @@ button.acct-name:focus-visible{outline:2px solid var(--acct);outline-offset:2px;
     <div class="sbs"><div class="sbl">Schedule</div>
       <div class="ni" onclick="nav(this,'calendar')"><i class="ti ti-calendar"></i><span>Calendar</span></div>
       <div class="ni" onclick="nav(this,'raids')"><i class="ti ti-list"></i><span>Upcoming Raids</span></div>
-      <div class="ni" id="par-create-event" style="display:none" onclick="nav(this,'create-raid')"><i class="ti ti-calendar-plus"></i><span>Create Event</span></div>
+      <div class="ni" id="par-create-event" style="display:none" onclick="nav(this,'create-raid')"><i class="ti ti-calendar-plus"></i><span>Create Raid / Event</span></div>
     </div>
     <div class="sbs"><div class="sbl">Raid Info</div>
       <div class="ni" onclick="nav(this,'pov')"><i class="ti ti-user-circle"></i><span>Player POV</span></div>
@@ -2961,15 +2961,16 @@ function isNamed(){return VIEW==='participant'&&CURRENT_USER!==null;}
 function isOfficer(){return VIEW==='officer';}
 // Raid management. Officers help on every raid; the Guild Leader manages all raids; someone with the
 // Raid Leader rank manages the raids they lead (r.leaderUid). Without a raid: may manage raids in general.
-// A Guild Effort member (acting as a participant) - used to let GE members organise events.
+// A Guild Effort member (acting as a participant) - may organise raids and events they create.
 function isGEActor(){ return isNamed() && !!CURRENT_USER && !!guildEffortData[CURRENT_USER.name]?.isGEMember; }
-// Who may create events: anyone who manages raids, plus any Guild Effort member. (Raids stay staff-only.)
+// Who may create events / raids: anyone who manages raids, plus any Guild Effort member.
 function canCreateEvent(){ return canManageRaids() || isGEActor(); }
+function canCreateRaid(){ return canManageRaids() || isGEActor(); }
 function canManageRaids(r){
   if(VIEW==='officer') return true;
   if(VIEW!=='rl'){
-    // Guild Effort members manage only the events they created - nothing else.
-    if(r&&r.type==='event'&&r.creatorUid&&typeof _uid!=='undefined'&&r.creatorUid===_uid&&isGEActor()) return true;
+    // Guild Effort members manage the raids and events they created - nothing else.
+    if(r&&r.creatorUid&&typeof _uid!=='undefined'&&r.creatorUid===_uid&&isGEActor()) return true;
     return false;
   }
   if(!r||typeof _role==='undefined'||_role!=='rl') return true;
@@ -9252,33 +9253,24 @@ function addToICal(raidId){
 // ============================================================
 function renderCreateRaid(){
   const pg=document.getElementById('page-create-raid');
-  const staff=canManageRaids();
-  const eventOnly=!staff && canCreateEvent(); // Guild Effort members: events only
-  if(!staff && !eventOnly){
+  // Staff and Guild Effort members can both schedule raids and events.
+  if(!canCreateRaid() && !canCreateEvent()){
     if(pg) pg.innerHTML='<div class="empty"><i class="ti ti-lock"></i><p>Access restricted.</p></div>';
     return;
   }
-  // Show/hide the Raid option and the raid form; GE members only get the event form.
   const seg=pg?.querySelector('.seg');
   const tabRaid=document.getElementById('cr-tab-raid');
   const raidCard=document.getElementById('cr-raid-mode');
   const ps=pg?.querySelector('.ph .ps');
-  if(eventOnly){
-    if(seg) seg.style.display='none';
-    if(tabRaid) tabRaid.style.display='none';
-    if(raidCard) raidCard.style.display='none';
-    if(ps) ps.textContent='Schedule a guild event';
-    setCreateMode('event');
-  }else{
-    if(seg) seg.style.display='';
-    if(tabRaid) tabRaid.style.display='';
-    if(ps) ps.textContent='Schedule a raid or a guild event';
-    {const w=document.getElementById('cr-rl-wrap'); if(w){ w.innerHTML=raidLeaderField('cr-rl', null); w.querySelector('div#cr-rl')?.classList.add('cr-rlv'); }}
-    // Set default date = tomorrow; min = today
-    const el = document.getElementById('cr-date');
-    if(el){ el.value = ikey(new Date(Date.now()+86400000)); el.min = todayKey(); }
-    crNameChange();
-  }
+  if(seg) seg.style.display='';
+  if(tabRaid) tabRaid.style.display='';
+  if(raidCard) raidCard.style.display='';
+  if(ps) ps.textContent='Schedule a raid or a guild event';
+  {const w=document.getElementById('cr-rl-wrap'); if(w){ w.innerHTML=raidLeaderField('cr-rl', null); w.querySelector('div#cr-rl')?.classList.add('cr-rlv'); }}
+  // Set default date = tomorrow; min = today
+  const el = document.getElementById('cr-date');
+  if(el){ el.value = ikey(new Date(Date.now()+86400000)); el.min = todayKey(); }
+  crNameChange();
   const ed=document.getElementById('ev-date'); if(ed) ed.min=todayKey();
 }
 // Default the Max Players field to the picked raid's size.
@@ -9339,9 +9331,11 @@ function createRaid(){
   const notes=document.getElementById('cr-notes').value.trim();
   if(!date){toast('Select a date','err');return;}
   if(date<todayKey()){toast('Cannot create a raid in the past','err');return;}
-  if(!canManageRaids()){toast('Raid Leaders only','err');return;}
+  if(!canCreateRaid()){toast('You don\'t have permission to create raids','err');return;}
   const numGrp=Math.max(1,Math.ceil(max/5));
-  const newRaid={id:genId(),name,date,start,end,max,extra,rl:lead.rl,leaderUid:lead.leaderUid,notes,signedUp:[],confirmed:[],attended:[],signupStatus:{},status:isPast(date)?'completed':'upcoming',rosterPosted:false,pug:false,cleanup:false,raidGroups:Array.from({length:numGrp},()=>[])};
+  // creatorUid marks who owns the raid; a Guild Effort member leads the raids they create.
+  const creatorUid=(typeof _uid!=='undefined'?_uid:null);
+  const newRaid={id:genId(),name,date,start,end,max,extra,rl:lead.rl,leaderUid:lead.leaderUid,creatorUid,notes,signedUp:[],confirmed:[],attended:[],signupStatus:{},status:isPast(date)?'completed':'upcoming',rosterPosted:false,pug:false,cleanup:false,raidGroups:Array.from({length:numGrp},()=>[])};
   applyLeavesToRaid(newRaid); // auto-decline anyone on leave during this date
   raidSchedule.push(newRaid);
   saveRaids();renderRaids();renderCalendar();toast(`${name} raid created!`,'ok');

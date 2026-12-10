@@ -203,6 +203,8 @@ function initFirebaseSync(){
 function _isMine(k){ return (typeof getMyChars==='function'?getMyChars():[]).some(n=>charKey(n)===k); }
 // The signed-in user is a Guild Effort member (may organise events)
 function _isGEActor(){ return !!(guildEffortData[charFromKey(_userRec?.main||'')]?.isGEMember); }
+// A Guild Effort member owns (created) this raid/event, so they may manage it and its sign-ups.
+function _geOwnsRaid(raidId){ if(!_isGEActor()) return false; const r=raidSchedule.find(x=>x.id===raidId); return !!r && r.creatorUid===_uid; }
 // The raid a raids/signups/operaVotes path belongs to is led by the signed-in user
 function _leadsRaid(raidId,val,prev){
   const r=raidSchedule.find(x=>x.id===raidId);
@@ -228,13 +230,13 @@ function _canWrite(key,path,val,prev){
   switch(seg[0]){
     case 'members': return _isMine(seg[1])&&prev!==undefined&&val!==null;
     case 'alts': return (_nodeData.owners||{})[seg[1]]===_uid;
-    case 'signups': case 'operaVotes': return _isMine(seg[2]);
+    case 'signups': case 'operaVotes': return _isMine(seg[2]) || _geOwnsRaid(seg[1]);
     case 'leaves': { const ck=(val||JSON.parse(prev||'{}')).ck; return _isMine(ck); }
     case 'raids': {
-      // Guild Effort members may create and manage only the events they created (never raids).
+      // Guild Effort members may create and manage the raids and events they created (creatorUid is theirs).
       if(!_isGEActor()) return false;
-      if(val){ if(val.type!=='event'||val.creatorUid!==_uid) return false; if(prev===undefined) return true; const o=JSON.parse(prev); return o.type==='event'&&o.creatorUid===_uid; }
-      const old=JSON.parse(prev||'{}'); return old.type==='event'&&old.creatorUid===_uid; // delete own event
+      if(val){ if(val.creatorUid!==_uid) return false; if(prev===undefined) return true; const o=JSON.parse(prev); return o.creatorUid===_uid; }
+      const old=JSON.parse(prev||'{}'); return old.creatorUid===_uid; // delete own raid/event
     }
     case 'quests': return val!==null||JSON.parse(prev||'{}').uid===_uid;
     case 'ge':
