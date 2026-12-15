@@ -296,6 +296,21 @@ tr:hover td{background:rgba(255,255,255,.013)}
 .rtb select{height:40px;width:auto;font-size:14px;color:var(--t2b);background:var(--bg2)}
 .ck{display:inline-flex;align-items:center;gap:8px;color:var(--t2b);cursor:pointer;font-size:14px;min-height:40px}
 .ck input{width:16px;height:16px;accent-color:var(--acc);margin:0;cursor:pointer}
+.tgl{position:relative;display:inline-block;width:42px;height:24px;flex:none}
+.tgl input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.tgl .tgl-t{position:absolute;inset:0;background:var(--bg4);border:1px solid var(--border);border-radius:24px;transition:background .15s}
+.tgl .tgl-t::before{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;background:var(--t2);border-radius:50%;transition:transform .15s,background .15s}
+.tgl input:checked+.tgl-t{background:var(--acc);border-color:var(--acc)}
+.tgl input:checked+.tgl-t::before{transform:translateX(18px);background:#fff}
+.tgl input:focus-visible+.tgl-t{outline:2px solid var(--acct);outline-offset:2px}
+.tgl input:disabled{cursor:not-allowed}
+.tgl input:disabled+.tgl-t{opacity:.45}
+.pf-rl{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column}
+.pf-ar{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--border)}
+.pf-ar:first-child{border-top:0}
+.pf-arn{flex:1;min-width:0;font-size:13px;color:var(--t1);line-height:1.35}
+.pf-arn .pf-ard{color:var(--t3);font-weight:400}
+.pf-arc{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ok);margin-left:6px}
 .tw{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow-x:auto}
 .rtbl{display:table;width:100%;min-width:max(780px,max-content);font-size:14px}
 .rtbl th{padding:12px 16px;cursor:default}
@@ -4244,11 +4259,26 @@ function openProfile(name){
     ${renderRecommendedConsumes(p)}
   </section>`;
   // Auto sign-up card (own characters only) - separate from alts.
-  const autoCard=canSelf?`<section class="pf-c" aria-labelledby="pf-h-auto">
+  // One switch per raid type: turning it on signs this character up to every raid of
+  // that type (current and future); off withdraws from the upcoming ones (except confirmed).
+  const autoCard=(()=>{
+    if(!canSelf) return '';
+    const auto=new Set(Array.isArray(p.autoRaids)?p.autoRaids:[]);
+    const rows=raidTypeList().map(tn=>{
+      const on=auto.has(tn);
+      const upcoming=raidSchedule.filter(r=>r.name===tn&&r.type!=='event'&&!isPast(r.date));
+      const confirmedN=upcoming.filter(r=>(r.confirmed||[]).includes(name)).length;
+      const sub=upcoming.length?`${upcoming.length} upcoming${confirmedN?` · ${confirmedN} confirmed`:''}`:'none scheduled';
+      return `<li class="pf-ar">
+        <span class="pf-arn">${esc(tn)}<span class="pf-ard"> · ${esc(sub)}</span></span>
+        <label class="tgl"><input type="checkbox" ${on?'checked':''} aria-label="Auto sign-up to all ${esc(tn)} raids" onchange="toggleAutoRaid(${jsArg(name)},${jsArg(tn)},this.checked)"><span class="tgl-t"></span></label>
+      </li>`;}).join('');
+    return `<section class="pf-c" aria-labelledby="pf-h-auto">
     <h3 id="pf-h-auto"><i class="ti ti-calendar-check" aria-hidden="true"></i>Auto sign-up</h3>
-    <label class="ck"><input type="checkbox" id="pf-auto-${esc(name)}" ${p.autoSignup?'checked':''} onchange="toggleAutoSignup(${jsArg(name)},this.checked)"><span>Sign ${esc(sp.first||name)} up to every raid automatically</span></label>
-    <p class="pf-hint">When on, this character is signed up to all current and upcoming raids, and joins any new raid automatically. Only one of your characters can auto sign-up at a time. Turning it off stops future sign-ups - it won't remove you from raids you've already joined.</p>
-  </section>`:'';
+    <p class="pf-hint" style="margin-top:0">Turn a raid on to sign ${esc(sp.first||name)} up to every raid of that type automatically - the ones scheduled now and any added later. Turn it off to stop and withdraw from upcoming ones (a spot the raid leader has already confirmed stays and must be changed with them).</p>
+    <ul class="pf-rl">${rows}</ul>
+  </section>`;
+  })();
 
   // Character switcher (main + alts)
   const sw=alts.length?`<nav class="pf-sw" aria-label="Characters">
@@ -8967,8 +8997,8 @@ function quickSignUp(raidId, name){
   toast(name+' signed up for '+r.name+'!','ok');
 }
 // ── Auto sign-up ──────────────────────────────────────────────────────────
-// A character flagged autoSignup is signed up to every upcoming raid automatically:
-// on toggle-on (all current raids) and when a new raid is created. Separate from alts -
+// A character auto-joins every raid whose type (name) is in its autoRaids list:
+// on toggle-on (all current raids of that type) and when a new raid is created. Separate from alts -
 // it's a per-character switch that only affects that one character.
 // A character's whole family (its player's main + alts), independent of who is logged in.
 function charFamily(name){ const main=getMainOf(name)||name; return [main,...(playerAlts[main]||[])]; }
@@ -8985,20 +9015,41 @@ function autoSignUpChar(r, name){
   return true;
 }
 // Sign every auto-signup character up to a freshly created raid (called from createRaid).
-function seedAutoSignups(r){ ROSTER.filter(x=>x&&x.autoSignup).forEach(x=>autoSignUpChar(r,x.name)); }
-function toggleAutoSignup(name, on){
+// A character auto-joins a raid when its type (name) is in the character's autoRaids list.
+function seedAutoSignups(r){ ROSTER.filter(x=>x&&Array.isArray(x.autoRaids)&&x.autoRaids.includes(r.name)).forEach(x=>autoSignUpChar(r,x.name)); }
+// The raid types a switch is offered for: the known raids (RAID_INFO) first, then any other
+// upcoming raid name (e.g. a custom raid) so those can be auto-joined too.
+function raidTypeList(){
+  const names=[], seen=new Set();
+  if(typeof RAID_INFO!=='undefined') Object.keys(RAID_INFO).forEach(n=>{ if(!seen.has(n)){ seen.add(n); names.push(n); } });
+  raidSchedule.filter(r=>r.type!=='event'&&!isPast(r.date)).forEach(r=>{ if(r.name&&!seen.has(r.name)){ seen.add(r.name); names.push(r.name); } });
+  return names;
+}
+// Turn auto sign-up on/off for one raid type on this character.
+function toggleAutoRaid(name, raidName, on){
   const p=gp(name); if(!p||!isMyChar(name)) return;
-  p.autoSignup=!!on;
-  // Only one of the player's characters can auto-sign-up (one character per player per raid).
-  if(on) charFamily(name).forEach(c=>{ if(c!==name){ const cp=gp(c); if(cp&&cp.autoSignup) cp.autoSignup=false; } });
-  saveRoster();
+  const set=new Set(Array.isArray(p.autoRaids)?p.autoRaids:[]);
   if(on){
-    let n=0;
-    raidSchedule.filter(r=>r.type!=='event'&&!isPast(r.date)).forEach(r=>{ if(autoSignUpChar(r,name)) n++; });
-    if(n){ saveRaids(); renderRaids?.(); renderCalendar?.(); }
-    toast(`${name} will auto sign-up to raids${n?` (joined ${n})`:''}`,'ok');
+    set.add(raidName);
+    // One character per player per raid: this player's other characters drop this raid type.
+    charFamily(name).forEach(c=>{ if(c!==name){ const cp=gp(c); if(cp&&Array.isArray(cp.autoRaids)&&cp.autoRaids.includes(raidName)){ cp.autoRaids=cp.autoRaids.filter(x=>x!==raidName); } } });
   } else {
-    toast(`Auto sign-up off for ${name}`,'warn');
+    set.delete(raidName);
+  }
+  p.autoRaids=[...set];
+  delete p.autoSignup; // drop the old per-character flag if present
+  saveRoster();
+  const upcoming=raidSchedule.filter(r=>r.name===raidName&&r.type!=='event'&&!isPast(r.date));
+  let n=0;
+  if(on){
+    upcoming.forEach(r=>{ if(autoSignUpChar(r,name)) n++; });
+    if(n){ saveRaids(); renderRaids?.(); renderCalendar?.(); }
+    toast(`${name} will auto sign-up to ${raidName} raids${n?` (joined ${n})`:''}`,'ok');
+  } else {
+    // Withdraw from upcoming raids of this type - but never a confirmed spot (manager-only).
+    upcoming.forEach(r=>{ if((r.signedUp||[]).includes(name)&&!(r.confirmed||[]).includes(name)){ _clearPlayerFromRaid(r,name); n++; } });
+    if(n){ saveRaids(); renderRaids?.(); renderCalendar?.(); }
+    toast(`Auto sign-up off for ${raidName}${n?` (left ${n})`:''}`,'warn');
   }
   openProfile(name);
 }
