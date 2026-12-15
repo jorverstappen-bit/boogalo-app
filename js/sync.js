@@ -222,7 +222,7 @@ function _canWrite(key,path,val,prev){
   // Staff never change someone else's profile fields (the rules refuse it; skip so the rest of the save goes through)
   if(isStaffRole()&&seg[0]==='members'&&prev!==undefined&&val!==null&&!_isMine(seg[1])){
     const old=JSON.parse(prev), same=f=>JSON.stringify(_clean(old[f]))===JSON.stringify(_clean(val[f]));
-    return ['spec','flexSpec','type','timezone','professions','secProfessions','resVals'].every(same);
+    return ['spec','flexSpec','type','timezone','professions','secProfessions','resVals','autoSignup'].every(same);
   }
   if(isStaffRole()) return true;
   if(key==='applications') return prev===undefined&&val!==null;

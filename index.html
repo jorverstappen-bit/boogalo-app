@@ -4243,6 +4243,12 @@ function openProfile(name){
     <h3 id="pf-h-cons"><i class="ti ti-flask-2" aria-hidden="true"></i>Recommended consumables <span class="pf-hn">${esc(p.spec)} ${esc(p.cls)}</span></h3>
     ${renderRecommendedConsumes(p)}
   </section>`;
+  // Auto sign-up card (own characters only) - separate from alts.
+  const autoCard=canSelf?`<section class="pf-c" aria-labelledby="pf-h-auto">
+    <h3 id="pf-h-auto"><i class="ti ti-calendar-check" aria-hidden="true"></i>Auto sign-up</h3>
+    <label class="ck"><input type="checkbox" id="pf-auto-${esc(name)}" ${p.autoSignup?'checked':''} onchange="toggleAutoSignup(${jsArg(name)},this.checked)"><span>Sign ${esc(sp.first||name)} up to every raid automatically</span></label>
+    <p class="pf-hint">When on, this character is signed up to all current and upcoming raids, and joins any new raid automatically. Only one of your characters can auto sign-up at a time. Turning it off stops future sign-ups - it won't remove you from raids you've already joined.</p>
+  </section>`:'';
 
   // Character switcher (main + alts)
   const sw=alts.length?`<nav class="pf-sw" aria-label="Characters">
@@ -4276,7 +4282,7 @@ function openProfile(name){
       </div>
     </header>
     <div class="pf-cols">
-      <div class="pf-col">${charCard}${altsCard}${resCard}${profCard}</div>
+      <div class="pf-col">${charCard}${autoCard}${altsCard}${resCard}${profCard}</div>
       <div class="pf-col">
         <section class="pf-c" aria-labelledby="pf-h-hist">
           <h3 id="pf-h-hist"><i class="ti ti-history" aria-hidden="true"></i>Recent raids</h3>
@@ -8960,6 +8966,42 @@ function quickSignUp(raidId, name){
   saveRaids();renderRaids();renderCalendar();
   toast(name+' signed up for '+r.name+'!','ok');
 }
+// ── Auto sign-up ──────────────────────────────────────────────────────────
+// A character flagged autoSignup is signed up to every upcoming raid automatically:
+// on toggle-on (all current raids) and when a new raid is created. Separate from alts -
+// it's a per-character switch that only affects that one character.
+// A character's whole family (its player's main + alts), independent of who is logged in.
+function charFamily(name){ const main=getMainOf(name)||name; return [main,...(playerAlts[main]||[])]; }
+// Try to sign `name` up to raid r. Returns true if it added them. Respects one-character-per-
+// player-per-raid (never overrides a response from any of the player's characters) and the pool cap.
+function autoSignUpChar(r, name){
+  if(!r||r.type==='event'||isPast(r.date)) return false;
+  if((r.confirmed||[]).includes(name)||(r.signedUp||[]).includes(name)||(r.signupStatus&&r.signupStatus[name])) return false;
+  const fam=charFamily(name);
+  if(fam.some(c=>c!==name&&((r.confirmed||[]).includes(c)||(r.signedUp||[]).includes(c)||(r.signupStatus&&r.signupStatus[c])))) return false;
+  if(!r.signedUp) r.signedUp=[];
+  if(r.signedUp.length>=SIGNUP_POOL_MAX) return false;
+  r.signedUp.push(name);
+  return true;
+}
+// Sign every auto-signup character up to a freshly created raid (called from createRaid).
+function seedAutoSignups(r){ ROSTER.filter(x=>x&&x.autoSignup).forEach(x=>autoSignUpChar(r,x.name)); }
+function toggleAutoSignup(name, on){
+  const p=gp(name); if(!p||!isMyChar(name)) return;
+  p.autoSignup=!!on;
+  // Only one of the player's characters can auto-sign-up (one character per player per raid).
+  if(on) charFamily(name).forEach(c=>{ if(c!==name){ const cp=gp(c); if(cp&&cp.autoSignup) cp.autoSignup=false; } });
+  saveRoster();
+  if(on){
+    let n=0;
+    raidSchedule.filter(r=>r.type!=='event'&&!isPast(r.date)).forEach(r=>{ if(autoSignUpChar(r,name)) n++; });
+    if(n){ saveRaids(); renderRaids?.(); renderCalendar?.(); }
+    toast(`${name} will auto sign-up to raids${n?` (joined ${n})`:''}`,'ok');
+  } else {
+    toast(`Auto sign-up off for ${name}`,'warn');
+  }
+  openProfile(name);
+}
 function toggleRaidEdit(raidId){
   const form=document.getElementById('raid-edit-'+raidId);
   const btn=document.getElementById('edit-btn-'+raidId);
@@ -9343,7 +9385,8 @@ function createRaid(){
   // creatorUid marks who owns the raid; a Guild Effort member leads the raids they create.
   const creatorUid=(typeof _uid!=='undefined'?_uid:null);
   const newRaid={id:genId(),name,date,start,end,max,extra,rl:lead.rl,leaderUid:lead.leaderUid,creatorUid,notes,signedUp:[],confirmed:[],attended:[],signupStatus:{},status:isPast(date)?'completed':'upcoming',rosterPosted:false,pug:false,cleanup:false,raidGroups:Array.from({length:numGrp},()=>[])};
-  applyLeavesToRaid(newRaid); // auto-decline anyone on leave during this date
+  seedAutoSignups(newRaid); // characters with auto sign-up on join automatically
+  applyLeavesToRaid(newRaid); // auto-decline anyone on leave during this date (overrides auto sign-up)
   raidSchedule.push(newRaid);
   saveRaids();renderRaids();renderCalendar();toast(`${name} raid created!`,'ok');
   document.getElementById('cr-notes').value='';
