@@ -266,12 +266,14 @@ test('name-only logins: not for characters that already have one, not off-roster
 });
 
 // ── Ranks: Guild Leader, Raid Leader ─────────────────────────────
-test('a Raid Leader runs the raids they lead, and only those', async () => {
+test('a Raid Leader edits/deletes only the raids they lead, but signs anyone up to any raid', async () => {
   await assertSucceeds(set(r(as('rl1'), 'raids/r1/name'), 'Molten Core (full clear)'));
   await assertSucceeds(set(r(as('rl1'), 'signups/r1/Bob'), { name: 'Bob', status: 'bench', at: 2 }));
+  // Raid config of a raid they don't lead stays off-limits...
   await assertFails(set(r(as('rl1'), 'raids/r2/name'), 'Mine now'));
-  await assertFails(set(r(as('rl1'), 'signups/r2/Bob'), { name: 'Bob', status: 'absent', at: 2 }));
   await assertFails(remove(r(as('rl1'), 'raids/r2')));
+  // ...but they may sign anyone up to it.
+  await assertSucceeds(set(r(as('rl1'), 'signups/r2/Bob'), { name: 'Bob', status: 'ready', at: 2 }));
 });
 test('a Raid Leader creates raids they lead, but can\'t hand raids to others or take them', async () => {
   await assertSucceeds(set(r(as('rl1'), 'raids/r3'), { id: 'r3', name: 'BWL', date: '2026-11-06', leaderUid: 'rl1' }));

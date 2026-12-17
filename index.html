@@ -2995,6 +2995,10 @@ function canManageRaids(r){
   if(!r||typeof _role==='undefined'||_role!=='rl') return true;
   return !!r.leaderUid&&r.leaderUid===_uid;
 }
+// Who may sign other characters up to a raid's queue: anyone who manages the raid (GL, officers,
+// the raid's leader, a GE member for raids they created), plus ANY raid leader (for every raid).
+// Accepting/confirming into the roster stays with the raid's own manager (that writes the raids node).
+function canSignUpOthers(r){ return canManageRaids(r) || isRL(); }
 function isGL(){return typeof _role!=='undefined'&&_role==='gl';}
 // Guests can view but not sign up, not write reviews, not interact with signups
 function canInteract(){return !isGuest();}
@@ -8717,19 +8721,26 @@ function fullRaidCard(r,highlight){
       ${benchPlayers.length?`<div style="margin-bottom:5px"><span style="font-size:9px;font-weight:600;color:#6ab4e8;text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:3px;margin-bottom:3px"><i class="ti ti-armchair" style="font-size:11px"></i> Bench (${benchPlayers.length})${canManageRaids(r)&&!past?'<span style="font-weight:400;color:var(--t3);text-transform:none;letter-spacing:0">- click ＋ to roster in</span>':''}</span><div style="display:flex;flex-wrap:wrap;gap:6px">${benchPlayers.map(([n])=>canManageRaids(r)&&!past?`<span style="display:inline-flex;align-items:center;gap:3px">${pill(n,false)}<button onclick="rosterInBench(${jsArg(r.id)},${jsArg(n)})" title="Roster ${esc(n)} in" style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:rgba(26,158,114,.2);border:1px solid #5DCAA5;color:#5DCAA5;cursor:pointer;font-size:14px;font-weight:900;line-height:1;padding:0" onmouseover="this.style.background='#5DCAA5';this.style.color='#0a0c11'" onmouseout="this.style.background='rgba(26,158,114,.2)';this.style.color='#5DCAA5'">+</button></span>`:pill(n,false)).join('')}</div></div>`:''}
       ${absentPlayers.length?`<div><span style="font-size:9px;font-weight:600;color:#e07b72;text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:3px;margin-bottom:3px"><i class="ti ti-user-x" style="font-size:11px"></i> Absent (${absentPlayers.length})</span><div style="display:flex;flex-wrap:wrap;gap:3px">${absentPlayers.map(([n])=>pill(n,false)).join('')}</div></div>`:''}
     </div>`:'';
-  const signupMgmt=canManageRaids(r)&&!past?`
+  const signupMgmt=canSignUpOthers(r)&&!past?`
     <hr class="rec-divider">
     <div style="margin-bottom:10px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px">
         <div style="font-size:10px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.07em">
           Sign-up Queue (${pendingSignups.length} ready)
         </div>
-        ${pendingSignups.length>0?`
+        ${canManageRaids(r)&&pendingSignups.length>0?`
         <div style="display:flex;gap:5px">
           <button class="btn btn-p btn-sm" onclick="autoFillByWeight(${jsArg(r.id)})"><i class="ti ti-star"></i> Auto-fill by weight</button>
           <button class="btn btn-s btn-sm" onclick="acceptAllSignups(${jsArg(r.id)})"><i class="ti ti-check-all"></i> Accept all</button>
           <button class="btn btn-sm btn-sm" onclick="declineAllSignups(${jsArg(r.id)})"><i class="ti ti-x"></i> Clear all</button>
         </div>`:''}
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
+        <select id="su-add-${r.id}" style="flex:1;font-size:11px;background:var(--bg3);border:1px solid var(--borderl);border-radius:var(--r);padding:4px 6px;color:var(--t2)">
+          <option value="">＋ Sign up a player…</option>
+          ${ROSTER.filter(p=>!(r.signedUp||[]).includes(p.name)&&!(r.confirmed||[]).includes(p.name)).map(p=>`<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('')}
+        </select>
+        <button class="btn btn-s btn-sm" onclick="addSignupFromSelect(${jsArg(r.id)})"><i class="ti ti-user-plus"></i> Sign up</button>
       </div>
       ${pendingSignups.length?pendingSignups.map(n=>{
         const p=gp(n);
@@ -8737,16 +8748,16 @@ function fullRaidCard(r,highlight){
           ${pill(n,false)}
           ${roleBadge(r,n)}
           ${p?`${ctag(p.cls)} ${rtag(p.type)}`:'<span style="font-size:10px;color:var(--t3)">External</span>'}
-          <div style="margin-left:auto;display:flex;gap:4px">
+          ${canManageRaids(r)?`<div style="margin-left:auto;display:flex;gap:4px">
             <button class="btn btn-s btn-sm" onclick="acceptSignup(${jsArg(r.id)},${jsArg(n)})"><i class="ti ti-check"></i></button>
             <button class="btn btn-d btn-sm" onclick="declineSignup(${jsArg(r.id)},${jsArg(n)})"><i class="ti ti-x"></i></button>
-          </div>
+          </div>`:''}
         </div>`;
       }).join(''):`<div style="font-size:11px;color:var(--t3);padding:4px 0">${r.signedUp.length?'All sign-ups reviewed.':'No one signed up as ready yet.'}</div>`}
       ${nonReadySection}
     </div>`:
     // Participant sees sign-ups they submitted
-    !canManageRaids(r)&&(r.signedUp.length||Object.keys(ss).length)?`
+    !canSignUpOthers(r)&&(r.signedUp.length||Object.keys(ss).length)?`
     <hr class="rec-divider">
     <div style="font-size:10px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px">
       Sign-ups (${r.signedUp.length} ready${tentativePlayers.length?' · '+tentativePlayers.length+' tentative':''}${benchPlayers.length?' · '+benchPlayers.length+' bench':''}${absentPlayers.length?' · '+absentPlayers.length+' absent':''})
@@ -9151,6 +9162,21 @@ function createCleanupRaid(raidId){
 }
 function postRoster(raidId){const r=raidSchedule.find(x=>x.id===raidId);if(r){r.rosterPosted=true;saveRaids();renderRaids();toast('Roster posted!','ok');}}
 
+// Raid leaders / officers sign any roster character up to a raid (into the ready queue).
+function addSignupFromSelect(raidId){
+  const sel=document.getElementById('su-add-'+raidId); if(!sel) return;
+  const name=sel.value; sel.value=''; if(!name) return;
+  const r=raidSchedule.find(x=>x.id===raidId); if(!r) return;
+  if(!canSignUpOthers(r)){toast('Only raid leaders and officers can sign up others','warn');return;}
+  if((r.confirmed||[]).includes(name)){toast(name+' is already confirmed for '+r.name,'warn');return;}
+  if((r.signedUp||[]).includes(name)){toast(name+' is already in the sign-up queue','warn');return;}
+  if((r.signedUp||[]).length>=SIGNUP_POOL_MAX){toast('Sign-up queue is full','err');return;}
+  if(!r.signedUp) r.signedUp=[];
+  if(r.signupStatus) delete r.signupStatus[name]; // clear any tentative/bench/absent response
+  r.signedUp.push(name);
+  saveRaids();renderRaids();renderCalendar();
+  toast(name+' signed up for '+r.name,'ok');
+}
 function acceptSignup(raidId, name){
   const r=raidSchedule.find(x=>x.id===raidId);
   if(!r||!canManageRaids(raidSchedule.find(x=>x.id===raidId))) return;

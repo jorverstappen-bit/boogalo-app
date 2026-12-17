@@ -215,9 +215,10 @@ function _canWrite(key,path,val,prev){
   const seg=path.split('/');
   // Raid Leader rank: only the raids they lead (Guild Leader and officers: every raid)
   if(_role==='rl'&&(seg[0]==='raids'||seg[0]==='signups'||seg[0]==='operaVotes')){
+    if(seg[0]==='signups') return true; // Raid Leaders may sign anyone up to any raid's queue
     if(_leadsRaid(seg[1],seg[0]==='raids'?val:null,seg[0]==='raids'?prev:null)) return true;
     if(seg[0]==='raids') return false;
-    return _isMine(seg[2]); // their own sign-up for someone else's raid
+    return _isMine(seg[2]); // their own opera vote for someone else's raid
   }
   // Staff never change someone else's profile fields (the rules refuse it; skip so the rest of the save goes through)
   if(isStaffRole()&&seg[0]==='members'&&prev!==undefined&&val!==null&&!_isMine(seg[1])){

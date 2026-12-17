@@ -137,7 +137,9 @@ const rules = {
         '.read': true,
         $raid: {
           $k: {
-            '.write': `${RAID_MANAGER('$raid')} || ${GE_OWNS_RAID('$raid')} || ${mine('$k')}`,
+            // Any staff member (Guild Leader, raid leader, officer) may sign anyone up to any raid's
+            // queue; a Guild Effort member for raids they created; everyone else only their own characters.
+            '.write': `${STAFF} || ${GE_OWNS_RAID('$raid')} || ${mine('$k')}`,
             '.validate': `newData.child('status').isString() && newData.child('status').val().matches(/^(ready|tentative|bench|absent)$/) && ${atNew(3, 'raids/', E('$raid'))}.exists()`,
           },
         },
