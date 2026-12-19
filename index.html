@@ -3181,9 +3181,37 @@ const BOSS_INTERRUPTS={
 // ============================================================
 let killLog={}; // {bossId:{firstKill:'yyyy-mm-dd',kills:0}}
 
-// Classic raids not added yet - progression starts empty. Add instances here
-// (each {key, name, color, bosses:[{id,name}]}) when the new raids go in.
+// WoW Forever raids. Boss ids match the strategy/POV tables so the kill log
+// stays consistent. Add further instances here (each {key, name, color, bosses:[{id,name}]}).
 const INSTANCE_DEFS=[
+  {key:'barrow',name:'Barrow Deeps',color:'#6fa8dc',bosses:[
+    {id:'chillhowl',name:'Chillhowl'},
+    {id:'khalith',name:'Khalith the Dreadspinner'},
+    {id:'amethrax',name:'Amethrax'},
+    {id:'tangleclaw',name:'Elder Tangleclaw'},
+    {id:'wellofsorrow',name:'Well of Sorrow'},
+    {id:'ravus',name:'Ravus and Darlissa'},
+    {id:'songwood',name:"Del'lynar Songwood"},
+    {id:'sonya',name:'Sonya Darkhallow'},
+  ]},
+  {key:'hyjalsummit',name:'Hyjal Summit',color:'#7cab55',bosses:[
+    {id:'bandalar',name:'Bandalar, Summit Guardian'},
+    {id:'ancientofdecay',name:'Ancient of Decay'},
+    {id:'timelostbattalion',name:'Time-Lost Battalion'},
+    {id:'sylvestris',name:'Sylvestris Dusksong & Stormwraith'},
+    {id:'gloomlurker',name:'Old Gloomlurker'},
+    {id:'gharalis',name:'Gharalis the Abyssal'},
+    {id:'kathris',name:'Kathris the Haunted'},
+    {id:'anara',name:'Anara Chillwind'},
+    {id:'minderel',name:'Elder Minderel'},
+    {id:'stillwind',name:'Tracker Stillwind'},
+    {id:'thornscouncil',name:'Council of Thorns'},
+    {id:'nythus',name:'Nythus the Dreambound'},
+    {id:'wildking',name:'The Wild King'},
+  ]},
+  {key:'onyxia',name:"Onyxia's Lair",color:'#cf5b4e',bosses:[
+    {id:'onyxia',name:'Onyxia'},
+  ]},
 ];
 
 // ============================================================
