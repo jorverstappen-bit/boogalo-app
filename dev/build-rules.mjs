@@ -38,6 +38,14 @@ const GE_MEMBER = `(auth != null && ${at('ge/players/', E(MAIN), '/data/isGEMemb
 const GE_OWN = `(${GE_MEMBER} && ((!data.exists() && newData.child('creatorUid').val() === auth.uid) || (data.child('creatorUid').val() === auth.uid && (!newData.exists() || newData.child('creatorUid').val() === auth.uid))))`;
 // The signed-in GE member owns (created) this raid, so they manage its sign-ups / votes too.
 const GE_OWNS_RAID = raid => `(${GE_MEMBER} && ${at('raids/', E(raid), '/creatorUid')}.val() === auth.uid)`;
+// Same check, but against the post-write tree (newData) instead of root. A GE member creates a
+// raid and seeds its sign-ups in ONE atomic multi-path update; during that update root still shows
+// the PRE-write state where the new raid does not exist yet, so the root-based check above fails
+// for other players' auto-sign-ups and the whole update is refused. newData sees the raid written
+// in the same batch. Depth 3 walks the $k leaf of signups/$raid/$k (and operaVotes/$raid/$k) up to
+// the whaapp-v2 node. Safe: the raids/$raid .write rule only lets a GE member set creatorUid to
+// their own uid, so this can never grant sign-up rights on someone else's raid.
+const GE_OWNS_RAID_BATCH = raid => `(${GE_MEMBER} && ${atNew(3, 'raids/', E(raid), '/creatorUid')}.val() === auth.uid)`;
 
 // Profile fields of members/$k stay as they were (for staff edits of someone else's character)
 const PROFILE_SAME = ['spec', 'flexSpec', 'type', 'timezone'].map(f => `newData.child('${f}').val() === data.child('${f}').val()`).join(' && ');
@@ -139,14 +147,14 @@ const rules = {
           $k: {
             // Any staff member (Guild Leader, raid leader, officer) may sign anyone up to any raid's
             // queue; a Guild Effort member for raids they created; everyone else only their own characters.
-            '.write': `${STAFF} || ${GE_OWNS_RAID('$raid')} || ${mine('$k')}`,
+            '.write': `${STAFF} || ${GE_OWNS_RAID('$raid')} || ${GE_OWNS_RAID_BATCH('$raid')} || ${mine('$k')}`,
             '.validate': `newData.child('status').isString() && newData.child('status').val().matches(/^(ready|tentative|bench|absent)$/) && ${atNew(3, 'raids/', E('$raid'))}.exists()`,
           },
         },
       },
       operaVotes: {
         '.read': true,
-        $raid: { $k: { '.write': `${RAID_MANAGER('$raid')} || ${GE_OWNS_RAID('$raid')} || ${mine('$k')}`, '.validate': "newData.child('event').isString()" } },
+        $raid: { $k: { '.write': `${RAID_MANAGER('$raid')} || ${GE_OWNS_RAID('$raid')} || ${GE_OWNS_RAID_BATCH('$raid')} || ${mine('$k')}`, '.validate': "newData.child('event').isString()" } },
       },
       // Anyone may send one new application; only staff read and decide them
       applications: {

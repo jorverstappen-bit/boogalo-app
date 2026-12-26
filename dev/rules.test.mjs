@@ -193,6 +193,24 @@ test('a Guild Effort member edits, runs sign-ups for, and deletes only the raids
   await assertFails(remove(r(as('m2'), 'raids/rC')));
 });
 
+test('a Guild Effort member creates a raid and seeds its sign-ups in one atomic update', async () => {
+  // The app writes the new raid AND auto-sign-ups for other players in a single multi-path update().
+  // The sign-up rule must see the raid being created in the SAME batch (newData), not only in root
+  // (which still shows the pre-write state where the new raid does not exist). Regression: without
+  // the newData check this whole update was refused, so GE members couldn't create raids at all.
+  await assertSucceeds(update(r(as('m2')), {
+    'raids/rN': { id: 'rN', name: 'Barrow Deeps', date: '2026-12-24', leaderUid: 'm2', creatorUid: 'm2' },
+    'signups/rN/Carol': { name: 'Carol', status: 'ready', at: 8 },
+    'signups/rN/Bob': { name: 'Bob', status: 'ready', at: 8 },
+  }));
+  // The batch trick grants nothing extra: a GE member still can't seed a sign-up onto a raid they
+  // don't own, even bundled with an event they do own - the bad path fails the whole update.
+  await assertFails(update(r(as('m2')), {
+    'raids/rOwn': { id: 'rOwn', type: 'event', name: 'Mine', date: '2026-12-25', creatorUid: 'm2' },
+    'signups/r1/Carol': { name: 'Carol', status: 'ready', at: 9 },
+  }));
+});
+
 // ── Applications ─────────────────────────────────────────────────
 test('anyone can send a new pending application, nothing more', async () => {
   await assertSucceeds(set(r(guest(), 'applications/a2'), { id: 'a2', name: 'New Person', status: 'pending', note: 'hi' }));
