@@ -846,6 +846,7 @@ button.acct-name:focus-visible{outline:2px solid var(--acct);outline-offset:2px;
       <div class="ni" onclick="nav(this,'accounts')"><i class="ti ti-key"></i><span>Accounts<span class="nbadge" id="migrate-badge" style="display:none">!</span></span></div>
     </div>
     <div class="sbs"><div class="sbl">Raids</div>
+      <div class="ni" onclick="nav(this,'raidoverview')"><i class="ti ti-map-2"></i><span>Overview</span></div>
       <div class="ni" onclick="nav(this,'progression')"><i class="ti ti-chart-bar"></i><span>Progression</span></div>
     </div>
     <div class="sbs"><div class="sbl">Analysis</div>
@@ -884,6 +885,7 @@ button.acct-name:focus-visible{outline:2px solid var(--acct);outline-offset:2px;
       <div class="ni" onclick="nav(this,'pov')"><i class="ti ti-user-circle"></i><span>Player POV</span></div>
       <div class="ni" onclick="nav(this,'roster')"><i class="ti ti-users"></i><span>Roster</span></div>
       <div class="ni" onclick="nav(this,'buffs')"><i class="ti ti-shield-bolt"></i><span>Buff Assignments</span></div>
+      <div class="ni" onclick="nav(this,'raidoverview')"><i class="ti ti-map-2"></i><span>Raid Overview</span></div>
       <div class="ni" onclick="nav(this,'progression')"><i class="ti ti-chart-bar"></i><span>Progression</span></div>
     </div>
     <div class="sbs" id="par-ge-section"><div class="sbl">Guild Effort</div>
@@ -916,6 +918,7 @@ button.acct-name:focus-visible{outline:2px solid var(--acct);outline-offset:2px;
       <div class="ni" onclick="nav(this,'leave')"><i class="ti ti-plane"></i><span>Leave of Absence</span></div>
     </div>
     <div class="sbs"><div class="sbl">Raids</div>
+      <div class="ni" onclick="nav(this,'raidoverview')"><i class="ti ti-map-2"></i><span>Overview</span></div>
       <div class="ni" onclick="nav(this,'buffs')"><i class="ti ti-shield-bolt"></i><span>Buff Assignments</span></div>
       <div class="ni" onclick="nav(this,'progression')"><i class="ti ti-chart-bar"></i><span>Progression</span></div>
     </div>
@@ -1303,6 +1306,12 @@ button.acct-name:focus-visible{outline:2px solid var(--acct);outline-offset:2px;
 <div class="page" id="page-progression">
   <div class="ph"><div class="pt">Progression</div><div class="ps">Boss kill log · First kills · Instance progress</div></div>
   <div id="progression-content"></div>
+</div>
+
+<div class="page" id="page-raidoverview">
+  <div class="ph"><div class="pt">Raid Overview</div><div class="ps">Everything in the raid · bosses, tactics &amp; trash</div></div>
+  <div id="raidoverview-tabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px"></div>
+  <div id="raidoverview-content"></div>
 </div>
 
 </div></div><!-- end content/main -->
@@ -4985,7 +4994,7 @@ function nav(el,page){
   if(window.innerWidth<=768) collapseSidebar();
   updateMobTitle(page);
   updateMobNav(page);
-  ({attendance:renderAttendance,roster:renderRoster,roles:renderRoles,dispels:renderDispels,res:renderRes,buffs:renderBuffs,coc:renderCoC,quests:renderQuests,pov:renderPOV,specreq:renderSpecReq,signup:renderSignup,'rl-review':renderRLReview,calendar:renderCalendar,raids:renderRaids,'create-raid':renderCreateRaid,leave:renderLeave,gruul:()=>renderBossPage('gruul'),mag:()=>renderBossPage('mag'),tk:()=>renderBossPage('tk'),ssc:()=>renderBossPage('ssc'),kara:()=>renderBossPage('kara'),hyjal:()=>renderBossPage('hyjal'),bt:()=>renderBossPage('bt'),za:()=>renderBossPage('za'),stats:renderStats,profiles:renderProfiles,progression:renderProgression,'guild-effort':renderGuildEffort,accounts:()=>renderAccounts()})[page]?.();
+  ({attendance:renderAttendance,roster:renderRoster,roles:renderRoles,dispels:renderDispels,res:renderRes,buffs:renderBuffs,coc:renderCoC,quests:renderQuests,pov:renderPOV,specreq:renderSpecReq,signup:renderSignup,'rl-review':renderRLReview,calendar:renderCalendar,raids:renderRaids,'create-raid':renderCreateRaid,leave:renderLeave,gruul:()=>renderBossPage('gruul'),mag:()=>renderBossPage('mag'),tk:()=>renderBossPage('tk'),ssc:()=>renderBossPage('ssc'),kara:()=>renderBossPage('kara'),hyjal:()=>renderBossPage('hyjal'),bt:()=>renderBossPage('bt'),za:()=>renderBossPage('za'),stats:renderStats,profiles:renderProfiles,progression:renderProgression,raidoverview:renderRaidOverview,'guild-effort':renderGuildEffort,accounts:()=>renderAccounts()})[page]?.();
 }
 
 // ============================================================
@@ -8765,7 +8774,7 @@ function setOperaVote(raidId,event){
 }
 // Render the Opera Gamble panel for a Karazhan raid (only when enabled).
 function operaGambleHTML(r){
-  if(!isKaraRaid(r)) return '';
+  if(!isOperaRaid(r)) return '';
   const og=r.operaGamble;
   if(!og?.enabled) return '';
   const votes=og.votes||{};
@@ -9561,7 +9570,7 @@ function fullRaidCard(r,highlight){
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
       <button class="btn btn-sm" onclick="addToICal(${jsArg(r.id)})"><i class="ti ti-calendar-plus"></i>Add to calendar</button>
       ${isSSCRaid(r)&&r.confirmed.length?`<button class="btn btn-sm" onclick="openVashjSpread(${jsArg(r.id)}${isNamed()?`,${jsArg(CURRENT_USER.name)}`:''})" style="background:rgba(93,202,165,.12);border-color:rgba(93,202,165,.35);color:#5DCAA5"><i class="ti ti-arrows-shuffle"></i> Lady Vashj Setup${isNamed()?' - my spot':''}</button>`:''}
-      ${canManageRaids(r)&&!past&&isKaraRaid(r)?`<button class="btn btn-sm" onclick="toggleOperaGamble(${jsArg(r.id)})" style="${r.operaGamble?.enabled?'background:rgba(212,175,55,.16);border-color:rgba(212,175,55,.45);color:var(--gold)':''}">🎭 ${r.operaGamble?.enabled?'Close Opera Gamble':'Opera Gamble'}</button>`:''}
+      ${canManageRaids(r)&&!past&&isOperaRaid(r)?`<button class="btn btn-sm" onclick="toggleOperaGamble(${jsArg(r.id)})" style="${r.operaGamble?.enabled?'background:rgba(212,175,55,.16);border-color:rgba(212,175,55,.45);color:var(--gold)':''}">🎭 ${r.operaGamble?.enabled?'Close Opera Gamble':'Opera Gamble'}</button>`:''}
       ${canManageRaids(r)&&!past?`<button class="btn btn-w btn-sm" onclick="postRoster(${jsArg(r.id)})"><i class="ti ti-list"></i>${r.rosterPosted?'Update roster':'Post roster'}</button>`:''}
       ${canManageRaids(r)&&!past?`<button class="btn btn-sm" onclick="togglePUG(${jsArg(r.id)})"><i class="ti ti-users"></i>${r.pug?'Remove PUG':'Mark PUG'}</button>`:''}
       ${canManageRaids(r)&&!past?`<button class="btn btn-sm" onclick="toggleCleanup(${jsArg(r.id)})" style="${r.cleanup?'background:rgba(41,128,185,.15);border-color:rgba(41,128,185,.35);color:#6ab4e8':''}"><i class="ti ti-broom"></i>${r.cleanup?'Remove Cleanup':'Mark Cleanup'}</button>`:''}
@@ -10217,6 +10226,9 @@ function renderStatsRaids(){
 // REVIEWS
 // ============================================================
 function isKaraRaid(r){return r.name.toLowerCase().includes('kara')||r.max<=10;}
+// Opera Gamble is a Karazhan-only event. Gate it on the actual raid name, NOT
+// on isKaraRaid (which also treats any 10-man like Barrow Deeps / Zul'Aman as "Kara").
+function isOperaRaid(r){return r.name.toLowerCase().includes('kara');}
 function updateRevBadge(){const n=raidSchedule.filter(r=>r.status==='completed'&&!isKaraRaid(r)&&!reviews.find(rv=>rv.raidId===r.id)).length;const b=document.getElementById('rev-badge');if(b){b.textContent=n;b.style.display=n>0?'inline':'none';}}
 function renderReviews(){
   const el=document.getElementById('reviews-content');
@@ -10408,6 +10420,68 @@ function resetBossKill(bossId,bossName){
 }
 
 // ============================================================
+// RAID OVERVIEW - full reference for a whole raid
+// Reuses RAID_STRATEGIES (overview/tips/trash) + BOSSES (per-role tactics) +
+// roomSVG (room diagram). Pick a raid, see everything in it.
+// ============================================================
+const OVERVIEW_RAIDS=[
+  {key:'barrow',name:'Barrow Deeps'},
+  {key:'hyjalsummit',name:'Hyjal Summit'},
+  {key:'onyxia',name:"Onyxia's Lair"},
+  {key:'bt',name:'Black Temple'},
+  {key:'hyjal',name:'Mount Hyjal'},
+];
+const OV_ROLES=[['Tank','#6ab4e8'],['Healer','#5DCAA5'],['Melee','#e0836a'],['Ranged','#d4b84a']];
+let overviewRaidKey='barrow';
+function selectOverviewRaid(k){ overviewRaidKey=k; renderRaidOverview(); }
+function renderRaidOverview(){
+  const tabsEl=document.getElementById('raidoverview-tabs');
+  const el=document.getElementById('raidoverview-content');
+  if(!el) return;
+  const avail=OVERVIEW_RAIDS.filter(o=>RAID_STRATEGIES[o.key]);
+  if(!avail.find(o=>o.key===overviewRaidKey)) overviewRaidKey=avail[0]&&avail[0].key;
+  if(tabsEl) tabsEl.innerHTML=avail.map(o=>`<button class="btn btn-sm" onclick="selectOverviewRaid(${jsArg(o.key)})" style="${o.key===overviewRaidKey?'background:var(--bg4);border-color:var(--acct);color:var(--t1)':''}">${esc(o.name)}</button>`).join('');
+  const rk=overviewRaidKey;
+  const S=RAID_STRATEGIES[rk];
+  if(!S){ el.innerHTML='<div class="empty"><i class="ti ti-map-2"></i><p>No overview for this raid yet.</p></div>'; return; }
+  const bosses=BOSSES[rk]||[];
+  const sb=S.bosses||{};
+  let h=`<div class="card" style="margin-bottom:12px">
+    <div style="font-size:12px;color:var(--t2);line-height:1.6;margin-bottom:10px">${S.overview}</div>
+    <div class="ct" style="font-size:12px;margin-bottom:6px"><i class="ti ti-bulb" style="color:var(--gold)"></i>Raid-wide prep</div>
+    <ul style="margin:0 0 2px 16px;font-size:11.5px;color:var(--t2);line-height:1.7">${S.tips.map(t=>'<li>'+t+'</li>').join('')}</ul>
+  </div>
+  <div style="font-size:11px;color:var(--t3);margin:0 2px 8px"><i class="ti ti-skull"></i> ${bosses.length} boss${bosses.length===1?'':'es'}</div>`;
+  bosses.forEach((boss,i)=>{
+    const strat=sb[boss.id]||{};
+    const hasTac=boss.tactics&&OV_ROLES.some(([r])=>boss.tactics[r]);
+    const svg=roomSVG(boss.id,'Tank',(typeof PHASE_LABELS!=='undefined'&&PHASE_LABELS[boss.id])?1:null,'all',null);
+    h+=`<div class="card" style="margin-bottom:10px">
+      <div class="ct" style="font-size:14px"><span style="flex:0 0 auto;min-width:20px;height:20px;border-radius:50%;background:rgba(180,140,220,.18);color:#b48ce0;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-right:3px">${i+1}</span>${esc(boss.name)}${boss.bl?`<span class="badge" style="margin-left:auto;background:var(--bg3);color:var(--t3)">${esc(boss.bl)}</span>`:''}</div>`;
+    if(boss.note) h+=`<div style="font-size:11.5px;color:var(--t2);line-height:1.6;margin:2px 0 8px">${esc(boss.note)}</div>`;
+    if(strat.trash&&strat.trash.length) h+=`<div style="margin-bottom:8px"><div style="font-size:10px;color:#b48ce0;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px"><i class="ti ti-skull"></i> Trash before</div>${renderTrashList(strat.trash)}</div>`;
+    if(hasTac){
+      h+=`<div style="display:grid;gap:6px;margin-bottom:8px">`;
+      OV_ROLES.forEach(([role,col])=>{
+        const t=boss.tactics&&boss.tactics[role]; if(!t) return;
+        const pos=(boss.position&&boss.position[role])||'';
+        h+=`<div style="background:var(--bg3);border-radius:var(--r);padding:8px 10px;border-left:3px solid ${col}">
+          <div style="font-size:11px;font-weight:700;color:${col};margin-bottom:3px">${role}</div>
+          <div style="font-size:11.5px;color:var(--t1);line-height:1.5">${esc(t)}</div>
+          ${pos?`<div style="font-size:10.5px;color:var(--t3);margin-top:4px"><i class="ti ti-map-pin"></i> ${esc(pos)}</div>`:''}
+        </div>`;
+      });
+      h+=`</div>`;
+    } else {
+      h+=`<div style="font-size:11px;color:var(--ora);margin-bottom:6px"><i class="ti ti-info-circle"></i> Detailed role tactics not published yet.</div>`;
+    }
+    if(svg) h+=`<div class="rdiag"><div class="rdiag-title">Room diagram - all positions</div>${svg}</div>`;
+    h+=`</div>`;
+  });
+  el.innerHTML=h;
+}
+
+// ============================================================
 // BUFF COVERAGE
 // ============================================================
 // (Old "Buff coverage" renderBuffs removed - replaced by the Buff Assignments
@@ -10466,7 +10540,7 @@ function mobNav(page){
     if(pg)pg.classList.add('active');
     const mainEl=document.querySelector('.main');if(mainEl)mainEl.scrollTop=0;
     collapseSidebar();updateMobTitle(page);updateMobNav(page);
-    ({attendance:renderAttendance,roster:renderRoster,roles:renderRoles,dispels:renderDispels,res:renderRes,buffs:renderBuffs,coc:renderCoC,quests:renderQuests,pov:renderPOV,specreq:renderSpecReq,signup:renderSignup,'rl-review':renderRLReview,calendar:renderCalendar,raids:renderRaids,'create-raid':renderCreateRaid,leave:renderLeave,gruul:()=>renderBossPage('gruul'),mag:()=>renderBossPage('mag'),tk:()=>renderBossPage('tk'),ssc:()=>renderBossPage('ssc'),kara:()=>renderBossPage('kara'),hyjal:()=>renderBossPage('hyjal'),bt:()=>renderBossPage('bt'),za:()=>renderBossPage('za'),stats:renderStats,profiles:renderProfiles,progression:renderProgression,'guild-effort':renderGuildEffort,accounts:()=>renderAccounts()})[page]?.();
+    ({attendance:renderAttendance,roster:renderRoster,roles:renderRoles,dispels:renderDispels,res:renderRes,buffs:renderBuffs,coc:renderCoC,quests:renderQuests,pov:renderPOV,specreq:renderSpecReq,signup:renderSignup,'rl-review':renderRLReview,calendar:renderCalendar,raids:renderRaids,'create-raid':renderCreateRaid,leave:renderLeave,gruul:()=>renderBossPage('gruul'),mag:()=>renderBossPage('mag'),tk:()=>renderBossPage('tk'),ssc:()=>renderBossPage('ssc'),kara:()=>renderBossPage('kara'),hyjal:()=>renderBossPage('hyjal'),bt:()=>renderBossPage('bt'),za:()=>renderBossPage('za'),stats:renderStats,profiles:renderProfiles,progression:renderProgression,raidoverview:renderRaidOverview,'guild-effort':renderGuildEffort,accounts:()=>renderAccounts()})[page]?.();
   }
 }
 // ── Collapsible sidebar sections ──────────────────────────────────────

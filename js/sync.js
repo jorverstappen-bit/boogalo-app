@@ -311,7 +311,10 @@ async function _handleUser(u){
   }
   _userRec=rec; _role=rec.role;
   _attachListeners();
-  await _whenLoaded('members','alts');
+  // Wait for ge/players too: Guild Effort membership gates raid creation (isGEActor), the Quest
+  // Board and the Guild Bank. Without it, a GE member who acts before the data loads hits a false
+  // "no permission" on create. members+alts+ge/players are all public and load in parallel.
+  await _whenLoaded('members','alts','ge/players');
   const name=charFromKey(rec.main);
   const me=gp(name)||{name};
   setView(rec.role==='gl'||rec.role==='rl'?'rl':rec.role==='officer'?'officer':'participant', me);
