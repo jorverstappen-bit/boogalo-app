@@ -220,16 +220,20 @@ function _canWrite(key,path,val,prev){
     if(seg[0]==='raids') return false;
     return _isMine(seg[2]); // their own opera vote for someone else's raid
   }
-  // Staff never change someone else's profile fields (the rules refuse it; skip so the rest of the save goes through)
+  // Staff never change someone else's profile fields (the rules refuse it; skip so the rest of the save goes through).
+  // The PUG mark is staff-managed but only a Guild Leader or officer may change it (not a Raid Leader).
   if(isStaffRole()&&seg[0]==='members'&&prev!==undefined&&val!==null&&!_isMine(seg[1])){
     const old=JSON.parse(prev), same=f=>JSON.stringify(_clean(old[f]))===JSON.stringify(_clean(val[f]));
-    return ['spec','flexSpec','type','timezone','professions','secProfessions','resVals','autoRaids'].every(same);
+    const profileSame=['spec','flexSpec','type','timezone','professions','secProfessions','resVals','autoRaids'].every(same);
+    const pugOk=(_role==='gl'||_role==='officer')||(!!old.isPug===!!val.isPug);
+    return profileSame&&pugOk;
   }
   if(isStaffRole()) return true;
   if(key==='applications') return prev===undefined&&val!==null;
   if(!_role) return false;
   switch(seg[0]){
-    case 'members': return _isMine(seg[1])&&prev!==undefined&&val!==null;
+    // A member edits their own character, but may never change their own PUG mark.
+    case 'members': return _isMine(seg[1])&&prev!==undefined&&val!==null&&(!!JSON.parse(prev).isPug===!!val.isPug);
     case 'alts': return (_nodeData.owners||{})[seg[1]]===_uid;
     case 'signups': case 'operaVotes': return _isMine(seg[2]) || _geOwnsRaid(seg[1]);
     case 'leaves': { const ck=(val||JSON.parse(prev||'{}')).ck; return _isMine(ck); }

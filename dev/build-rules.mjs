@@ -51,6 +51,10 @@ const GE_OWNS_RAID_BATCH = raid => `(${GE_MEMBER} && ${atNew(3, 'raids/', E(raid
 const PROFILE_SAME = ['spec', 'flexSpec', 'type', 'timezone'].map(f => `newData.child('${f}').val() === data.child('${f}').val()`).join(' && ');
 // For nested profile values (professions, resistances): own character, a newly created record, or unchanged
 const OWN_OR_SAME = `${mine('$k')} || !${at('members/', E('$k'))}.exists() || newData.val() === data.val()`;
+// The PUG mark (occasional/trial raider) stays as it was unless a Guild Leader or officer changes it.
+// On a record that has no isPug yet, this also forbids setting it to true. Members (and Raid Leaders)
+// editing a record must leave isPug untouched - only GL/officers mark or unmark a PUG.
+const PUG_SAME = `(data.child('isPug').exists() ? newData.child('isPug').val() === data.child('isPug').val() : newData.child('isPug').val() !== true)`;
 
 // A member's first name-only sign-in: one update creates users/{uid} {main, role:'member', nameOnly:true},
 // owners/{char} and loginIndex/{char} - only for a character on the roster that has no login yet.
@@ -107,9 +111,9 @@ const rules = {
           // own characters: edit; a brand-new alt: create, in the same update that lists it under the member's own main
           // Staff add, remove and rename characters and keep attendance, but never change someone else's
           // profile (spec, role, professions, resistances, timezone) - only the character's own player does.
-          '.write': `(${STAFF} && (!data.exists() || !newData.exists() || (${PROFILE_SAME})))
-            || (data.exists() && newData.exists() && ${mine('$k')})
-            || (auth != null && !data.exists() && newData.exists() && ${atNew(2, 'alts/', E(MAIN), '/', E('$k'))}.exists())`,
+          '.write': `(${STAFF} && (!data.exists() || !newData.exists() || (${PROFILE_SAME} && (${GL} || ${OFFICER} || ${PUG_SAME}))))
+            || (data.exists() && newData.exists() && ${mine('$k')} && ${PUG_SAME})
+            || (auth != null && !data.exists() && newData.exists() && ${atNew(2, 'alts/', E(MAIN), '/', E('$k'))}.exists() && ${PUG_SAME})`,
           '.validate': "newData.child('name').isString() && newData.child('name').val().length <= 60",
           professions: { $i: { name: { '.validate': OWN_OR_SAME } } },
           secProfessions: { $i: { '.validate': OWN_OR_SAME } },

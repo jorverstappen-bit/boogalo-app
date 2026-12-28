@@ -114,6 +114,20 @@ test('members edit their own profile, but can\'t create, delete or edit others',
   await assertFails(set(r(as('m1'), 'members/Zed'), { name: 'Zed' }));
   await assertFails(remove(r(as('m1'), 'members/Alice')));
 });
+test('PUG mark: only Guild Leader and officers set it; members and Raid Leaders cannot', async () => {
+  // An officer marks Alice (m1) as a PUG
+  await assertSucceeds(set(r(as('off1'), 'members/Alice'), { name: 'Alice', isPug: true }));
+  // A Raid Leader cannot change the PUG mark
+  await assertFails(set(r(as('rl1'), 'members/Alice'), { name: 'Alice', isPug: false }));
+  // Alice cannot remove her own PUG mark
+  await assertFails(set(r(as('m1'), 'members/Alice'), { name: 'Alice', isPug: false }));
+  // Alice can still edit her own profile as long as the PUG mark is left untouched
+  await assertSucceeds(set(r(as('m1'), 'members/Alice'), { name: 'Alice', isPug: true, spec: 'Resto' }));
+  // A member can't mark themselves a PUG from scratch (Bob has no isPug yet)
+  await assertFails(set(r(as('m2'), 'members/Bob'), { name: 'Bob', isPug: true }));
+  // The Guild Leader can unmark (keeping the profile fields the owner set)
+  await assertSucceeds(set(r(as('gl1'), 'members/Alice'), { name: 'Alice', isPug: false, spec: 'Resto' }));
+});
 test('members can\'t touch raids, roles, staff data or other people\'s accounts', async () => {
   await assertFails(set(r(as('m1'), 'raids/r1/name'), 'Mine now'));
   await assertFails(set(r(as('m1'), 'users/m1/role'), 'rl'));
