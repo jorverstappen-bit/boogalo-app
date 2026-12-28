@@ -1159,7 +1159,8 @@ button.acct-name:focus-visible{outline:2px solid var(--acct);outline-offset:2px;
       <div class="fg" style="flex:1"><span class="fl">Professions</span><div style="display:flex;gap:6px"><select id="sig-prof1"><option value="">Profession</option><option>Alchemy</option><option>Blacksmithing</option><option>Enchanting</option><option>Engineering</option><option>Herbalism</option><option>Leatherworking</option><option>Mining</option><option>Skinning</option><option>Tailoring</option></select><select id="sig-prof2"><option value="">Profession</option><option>Alchemy</option><option>Blacksmithing</option><option>Enchanting</option><option>Engineering</option><option>Herbalism</option><option>Leatherworking</option><option>Mining</option><option>Skinning</option><option>Tailoring</option></select></div></div>
     </div>
     <div class="fg"><span class="fl">Note to Raid Leader</span><textarea id="sig-note" placeholder="Previous guild, availability, special skills…" style="min-height:60px;resize:vertical"></textarea></div>
-    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px">
+    <label class="ck" style="margin-top:6px;display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:12px;color:var(--t2)"><input type="checkbox" id="sig-pug"><span>I'm applying as a <strong style="color:#e0a63a">PUG</strong> — an occasional / trial raider, not a full guild member</span></label>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px">
       <button class="btn btn-p" onclick="submitApp()" style="padding:7px 16px;font-size:13px"><i class="ti ti-send"></i>Submit Application</button>
       <div style="font-size:11px;color:var(--t3)">The Guild Leader accepts your account, then you can sign in.</div>
     </div>
@@ -1990,7 +1991,8 @@ function autoAssignRaidGroups(raidId){
   if(!canManageRaids(raidSchedule.find(x=>x.id===raidId))) return;
   const r=raidSchedule.find(x=>x.id===raidId);
   if(!r||!r.confirmed.length){toast('No confirmed roster to assign','err');return;}
-  const conf=r.confirmed.map(n=>gp(n)).filter(Boolean);
+  // PUGs are kept in their own batch, not auto-assigned into guild raid groups.
+  const conf=r.confirmed.map(n=>gp(n)).filter(p=>p&&!p.isPug);
   const numGroups=Math.max(1,Math.ceil(r.max/5));
   const maxPerGrp=Math.ceil(r.max/numGroups);
   const g=Array.from({length:numGroups},()=>[]);
@@ -2471,118 +2473,129 @@ za:[
    tactics:{Tank:"Hold Zul'jin through each phase; swap on the Bear phase (Overpower/paralysis). In Eagle phase reposition out of Cyclones and away from the Energy Storm radius.",Healer:"Grievous Throw targets must be healed to FULL to clear the debuff - prioritise that. Dispel Creeping Paralysis fast in Bear phase. Heal Lynx-phase tank spikes. Avoid casting inside Energy Storm during Eagle.",Melee:"Behind the boss each phase. In Lynx phase mind Claw Rage/Lynx Rush. In Dragonhawk phase dodge Pillar of Fire patches and Flame Whirl.",Ranged:"Spread for tornadoes and fire patches. In Eagle phase stay out of the Energy Storm radius (it drains/punishes casting). Dispel Creeping Paralysis in Bear phase."},
    position:{Tank:"Boss tanked centrally; reposition each phase (out of Cyclones in Eagle).",Healer:"Mobile mid-range; clear of Energy Storm and fire patches.",Melee:"Behind the boss; dodge fire patches in Dragonhawk phase.",Ranged:"Wide spread; relocate for tornadoes, fire, and Energy Storm."}}
 ],
-// ── HYJAL SUMMIT (WoW Forever, 20-man) - Player POV briefings. Tactics from the Progress raid team (mobalytics.gg). ──
+// ── HYJAL SUMMIT (WoW Forever, 20-man) - Player POV briefings. Tactics distilled from the narrated 3D guides at wowfguides.com. ──
 hyjalsummit:[
   {id:'bandalar',name:'Bandalar, Summit Guardian',bl:'On pull',
-   note:"First boss of Hyjal Summit. Simple: Wild Slash (tank frontal), Force of Nature (Treant adds), Entangling Roots on 5 (magic dispel), and Heaven's Wrath which marks 3 for a detonation right after the roots.",
-   special:[{label:'Entangling Roots dispel',players:[]}],
-   tactics:{Tank:"MT faces Bandalar AWAY from the raid for Wild Slash (frontal nature cone). Off-tank grabs the Treants from Force of Nature and drops them under the boss - without standing in the frontal - for the raid to AoE.",Healer:"Magic-dispel Entangling Roots off the 5 rooted players fast - Heaven's Wrath detonations come right after. Stay stacked with melee (they take initial add threat).",Melee:"Stack tight behind the boss. If Heaven's Wrath marks you (1 of 3), run out of the raid within 6s and away from the other marked players, then run back.",Ranged:"Stack behind the boss, slightly further out. Magic-dispel Entangling Roots if you can. On Heaven's Wrath, run out and detonate clear of everyone."},
-   position:{Tank:"Boss faced away at the stack point; off-tank drops Treants under the boss.",Healer:"Stacked with melee behind the boss.",Melee:"Tight-stacked behind the boss, in a vertical line.",Ranged:"Behind the boss, a little further out than melee."}},
+   note:"First boss. A one-minute loop: Force of Nature Treants, Entangling Roots on 5, then Heaven's Wrath marks 3 for a detonation right after the roots. Thorns Aura reflects melee damage all fight; Wild Slash is a tank frontal.",
+   special:[{label:"Heaven's Wrath / Roots dispel",players:[]}],
+   tactics:{Tank:"Hold him at the wall facing AWAY - Wild Slash (~every 20s, ~4,000) is a frontal, and only you stand in front. The off-tank picks up the 7 Treants from Force of Nature (0:20) in the stack.",Healer:"Thorns Aura reflects ~70 Nature on every melee hit - the most damage in the fight and all on melee, so keep group heals on the melee stack. After Entangling Roots, DISPEL the rooted players who then get Heaven's Wrath FIRST (they can't run).",Melee:"Stack tight behind him so the Treants walk into the cleave. If Heaven's Wrath marks you (3 marked, 6s, ~2,200 in 10yd), run 10yd from everyone and each other, then back.",Ranged:"Stack behind him, slightly out. Help magic-dispel Entangling Roots / Heaven's Wrath. On a mark, run 10yd out and detonate clear."},
+   position:{Tank:"Boss faced away at the wall; off-tank cleaves the Treants in the stack.",Healer:"Stacked behind the boss; dispel-ready for rooted marked players.",Melee:"Tight-stacked behind the boss, in a vertical line.",Ranged:"Behind the boss, a little further out than melee."}},
   {id:'ancientofdecay',name:'Ancient of Decay',bl:'On pull',
-   note:"Verdant Labyrinth opener. Mycosis disease on 3 (dispel ONLY when they are out of the raid), Spore-Scarred (+20% nature taken per bad dispel), Putrefaction (8s of growing mushroom bombs - keep moving), Rotting Breath (tank frontal, -25% healing, stacks).",
+   note:"Mycosis disease on 3 (dispel ONLY when the carrier is out, behind the boss; it leaves a hidden mushroom patch that re-applies it). Rotting Breath is a frontal tank swap; Putrefaction grows bombs for 8s - the raid walks clockwise along the edge.",
    special:[{label:'Mycosis dispeller (dedicated)',players:[]}],
-   tactics:{Tank:"Face the Ancient at the wall. Swap at 2 stacks of Rotting Breath (frontal, cuts healing received). You can get Mycosis too - drop it counter-clockwise (left) like everyone else.",Healer:"NEVER random-dispel Mycosis. Wait for the assigned dispeller to clear it once the player is OUT of the raid. Heal the heavy Mycosis ticks meanwhile.",Melee:"Never stand in front of the boss. If you get Mycosis (mushroom icon), run LEFT out of the raid and get dispelled clear of the group; avoid existing mushroom patches (stepping on one re-applies it).",Ranged:"Same Mycosis rule - run out counter-clockwise, only the assigned dispeller clears it. On Putrefaction, move as a unit clockwise a few steps at a time; the bombs are slow."},
-   position:{Tank:"Boss at the wall; raid stacked in a line behind.",Healer:"Behind the boss in the stack; mobile for Putrefaction.",Melee:"Stacked behind the boss; Mycosis targets peel out to the left.",Ranged:"Stacked line behind the boss; whole raid rotates clockwise on Putrefaction."}},
+   tactics:{Tank:"Hold him at the EDGE (never the middle) facing away; swap on EVERY Rotting Breath (~every 18s, -25% healing per stack). Putrid Strike (~every 13s, ~3,300) hits the main tank - stay topped. If you get Mycosis, drop it behind the boss like everyone.",Healer:"NEVER random-dispel Mycosis and never use Disease Cleansing Totem / Abolish Disease - only the assigned dispeller clears it once the carrier is behind the boss on clean ground. Each dispel gives Spore-Scarred (+20% Nature taken). Heal the Mycosis ticks and Putrefaction bursts.",Melee:"If you get Mycosis (~every 12s on 3), walk out BEHIND the boss - clear of old orange patches and where he moves next - and call for a cleanse there. On Putrefaction (~0:29, every 51s) walk CLOCKWISE along the edge with the raid until clear.",Ranged:"Same Mycosis rule. Rotate clockwise along the edge on Putrefaction; after it, spread a little so the next carriers have clean ground."},
+   position:{Tank:"Boss at the edge faced away; brought along the edge each Putrefaction.",Healer:"In the line behind the boss; dispels carriers behind him.",Melee:"Stacked behind the boss; carriers peel out behind him.",Ranged:"In the line behind the boss; whole raid rotates clockwise on Putrefaction."}},
   {id:'timelostbattalion',name:'Time-Lost Battalion',bl:'On Astraea / final burn',
-   note:"A 3-boss rotation: Vaelorian (demon hunter), Basaltus (giant), Astraea (faerie dragon). A new boss wakes when the current hits 50%; the current leaves at 35% (after a full lap they leave on death). Weak adds spawn throughout. Big killers: Basaltus' Boulder Toss (can one-shot) and keeping Astraea's Phasic Rend low.",
-   special:[{label:'Add control',players:[]},{label:'Fel Kindling dispel',players:[]}],
-   tactics:{Tank:"Be READY to grab each boss the instant it wakes at 50% - Basaltus is fast and one-shots a healer if he reaches them. Run Vaelorian's Chaos Brand fire along the edges. Taunt-swap Astraea before Phasic Rend hits 2 stacks. Grab loose adds when not tanking.",Healer:"Raid damage peaks during Vaelorian's Metamorphosis and while Astraea is up. Watch Boulder Toss - it can one-shot you; keep moving.",Melee:"Swap to and kill the small adds fast (keep them off healers). Burst Astraea's Prismatic Aegis shield down immediately. Run SIDEWAYS the instant Basaltus faces you for Boulder Toss.",Ranged:"Stay generously spread for Metamorphosis/Chaotic Attack. Magic-dispel Fel Kindling quickly. If you get Arcane Bloom, run out before it launches you and drops an arcane pool."},
-   position:{Tank:"Bring Vaelorian toward the entrance; be ready to intercept each new boss as it wakes.",Healer:"Spread, central enough to cover the raid; mobile for Boulder Toss.",Melee:"On the active boss; peel to adds; dodge Boulder Toss and charges.",Ranged:"Wide spread; avoid boss spawn spots (standing on a waking boss can kill you)."}},
+   note:"Three bosses take turns (Vaelorian, Basaltus, Astraea); a new one joins at ~45% of the current, then all return with the HP they had. Chaos Brand tank swap + Fel Fire; Boulder Toss can one-shot; dispel Arcane Bloom and break Prismatic Aegis.",
+   special:[{label:'Add control',players:[]},{label:'Fel Kindling / Arcane Bloom dispel',players:[]}],
+   tactics:{Tank:"Two tanks hold all three at the same spot just inside the west gap (where the Archers/Huntress stop), faced away. Grab each new boss at ~45% before it reaches the raid. SWAP on Vaelorian's Chaos Brand and walk the Fel Fire north; the off-tank holds the Huntress. Watch which way Basaltus faces for Boulder Toss.",Healer:"Raid damage peaks in Metamorphosis and from Avalanche Wave (top everyone before each, ~650 then ~950). Keep both tanks up through the Chaos Brand swaps.",Melee:"Kill the Archers first (they shoot from by the boss) without leaving the boss. Break Astraea's Prismatic Aegis (60,000 shield) a few yds apart. Boulder Toss: step THROUGH Basaltus as he throws, or stand far and spread - never line up behind each other.",Ranged:"Magic-dispel Fel Kindling; dispel Arcane Bloom at once (left on: ~3,000 + a pool). Spread loosely for Metamorphosis. Help break the Aegis and kill adds; cure the Dryad's poison."},
+   position:{Tank:"All three tanked just inside the west gap, faced away; Fel Fire walked north.",Healer:"Spread, central enough to cover the raid; mobile for Boulder Toss.",Melee:"On the active boss; kill the Archers; dodge Boulder Toss.",Ranged:"~25yd east, spread loosely; don't stand on boss spawn spots."}},
   {id:'sylvestris',name:'Sylvestris Dusksong & Stormwraith',bl:'Phase 3',
-   note:"A 3-phase, 2-boss fight. P1 (100-75%): Sylvestris only - spread ~10yd for Ricochet, dodge Rain of Arrows. P2 (75-60%): Stormwraith only - DISPEL Ruination instantly (one expiry = instant death). P3 (60-0%): both active, tanked apart, Lightning Aura on melee, damage ramps. Mostly a tight numbers check.",
-   special:[{label:'Ruination dispel',players:[]}],
-   tactics:{Tank:"P1 pick up Sylvestris and turn her. P2 grab Stormwraith as it lands, same spot. P3 take one boss each and keep them apart. Tank-and-spank otherwise.",Healer:"Be READY to dispel Ruination the second Stormwraith casts it - one expiry kills that player. Stand central to cover the spread raid. P3 raid damage is much higher.",Melee:"Most abilities only hit ranged - just keep uptime. In P3 you take Lightning Aura near the boss; otherwise DPS and stay off the ranged.",Ranged:"Hold ~10yd spread at all times for Ricochet; move out of Rain of Arrows and Storm Leap without clumping. Dispel Ruination."},
-   position:{Tank:"Boss(es) turned away; in P3 the two bosses tanked apart.",Healer:"Middle-ish so the spread raid stays in range.",Melee:"On the boss; mind Lightning Aura in P3.",Ranged:"Even ~10yd spread around the boss, held through all phases."}},
+   note:"Shared-HP, 3 parts: Sylvestris to 80%, Stormwraith to 60%, then both. DECURSE Ruination (one expiry = death). Ranged/healers 10yd apart all fight; from 80% Rain of Arrows also hits melee.",
+   special:[{label:'Ruination decurse',players:[]}],
+   tactics:{Tank:"Both tanks in front, turn each boss away. Taunt immediately on Charged Shot (~9,300 + knockback, every 17s). Leave her at 80% (99% damage reduction) and pick up Stormwraith as he lands; in P3 tank the two apart.",Healer:"Be READY to DECURSE Ruination the instant Stormwraith casts it (every 32-34s on 5; ~10,000 Shadow on expiry). Stand central for the 10yd spread; P3 damage is highest; heal players shot after each Storm Leap.",Melee:"Mostly keep uptime; mind Lightning Aura near Stormwraith in P3. Stay out of the ranged so Rain of Arrows (from 80%) doesn't chain to you.",Ranged:"Hold a 10yd spread ALL fight for Ricochet (jumps within 10yd) and Rain of Arrows (~2,000/s - step out). Decurse Ruination. In P3 keep damage on Stormwraith (she shares HP)."},
+   position:{Tank:"Bosses turned away; in P3 the two tanked apart.",Healer:"Central so the 10yd-spread raid stays in range.",Melee:"On the boss; mind Lightning Aura in P3.",Ranged:"Even 10yd spread around the boss, held through all phases."}},
   {id:'gloomlurker',name:'Old Gloomlurker',bl:'On pull',
-   note:"Undergrove opener. Visibility capped at ~24yd. Two tanks: one on the boss, one on the Foglurker (never attack the Foglurker). Every ~40-45s Beseech the Mists spawns a stationary Mist-Forgotten Horror doing raid AoE - find and kill it fast. Keep the boss 30+ yd from any Horror (Renewing Fog heals adds near the boss).",
+   note:"Visibility ~24yd. Main tank on the boss against a wall (stack CLOSE behind); off-tank holds the Foglurker (never attack it) and hunts the Horrors. Beseech the Mists (every 44s) spawns a stationary Horror doing raid AoE - find, mark and burst it.",
    special:[{label:'Foglurker off-tank',players:[]},{label:'Horror spotters',players:[]}],
-   tactics:{Tank:"On pull grab Old Gloomlurker fast (he patrols stealthed); 2nd tank finds and brings the Foglurker. Keep both tanks top-2 threat so the boss doesn't wander after Mournful Blow. Keep the boss 30+ yd from any Horror. (Alt: Mournful Blow seems bugged, so one tank can hold the boss while the 2nd guards the DPS from the Foglurker.)",Healer:"Steady raid healing through the Writhing Agony add channel and Gruesome Wail. Stay near the group (24yd sight).",Melee:"Do NOT attack the Foglurker. On Beseech the Mists, help find the spawned Horror (spread around the boss) and burst it.",Ranged:"Watch for Beseech the Mists and spread to locate the Mist-Forgotten Horror quickly, then kill it - it channels raid-wide AoE until dead."},
-   position:{Tank:"Boss held still; Foglurker tanked 30+ yd away and ignored by DPS.",Healer:"Near the group (limited sight); mobile.",Melee:"On the boss; collapse on each Horror.",Ranged:"Spread 360 degrees around the boss to find Horrors fast."}},
+   tactics:{Tank:"Main tank holds the boss against a wall/mountainside faced away (Mournful Blow every 35s knocks you back - a wall keeps you near, no taunt needed for now). Keep the boss 30+yd from any Horror (Renewing Fog heals it ~5,600/s). The off-tank grabs the Foglurker early and drags it while hunting Horrors.",Healer:"Gruesome Wail (every 18s, ~1,000 within 30yd = whole raid) and the Horror's Writhing Agony (raid-wide/3s). TWO healers stay on the main tank (a Horror can spawn out of his range); the rest cover the Horror team.",Melee:"Stack close behind the boss (the mist hides anything not close). On Beseech the Mists, help find and burst the marked Horror fast; never touch the Foglurker.",Ranged:"Stack close. Spot the Horror the off-tank marks and switch to it - it channels raid AoE until dead."},
+   position:{Tank:"Boss on a wall faced away; Foglurker tanked far away and ignored by DPS.",Healer:"Two stay on the main tank; the rest near the group (limited sight).",Melee:"Stacked close behind the boss; collapse on each Horror.",Ranged:"Stacked close; switch to each marked Horror."}},
   {id:'gharalis',name:'Gharalis the Abyssal',bl:'Ghost phase',
-   note:"Activate the boss by collecting 3 Pearls of Elune from the water. Crocodile phase: Rotting Spit acid pools, Boiling Scream raid-wide + DoT, Reeking Miasma on 3 (dip in the water to clear), Vicious Bite + bleed on the tank (swap). At 0% a ghost (Kathris) flies down for 30s - get her below 40% to win, or she reanimates Gharalis with +20% damage taken. Plan DPS cooldowns for the ghost burn.",
-   special:[{label:'Pearl collectors',players:[]},{label:'Cooldown callout (ghost burn)',players:[]}],
-   tactics:{Tank:"Move the boss to the platform edge; nudge him off his own acid pools for ranged uptime, but don't over-move. Tank-swap on Vicious Bite's bleed (~every 20s). Pick up the Kathris ghost in the center.",Healer:"Boiling Scream + its DoT plus Reeking Miasma stack heavy raid pressure - AoE/HoT classes shine. Keep the tank up through Vicious Bite bleeds.",Melee:"If you get Reeking Miasma, step into the water to clear it (it also hurts nearby allies). Hold 60s+ cooldowns and burst the ghost - 2nd crocodile phase, or 1st ghost phase with high DPS.",Ranged:"Spread so Reeking Miasma doesn't chain. Avoid dropping acid pools in the center early. Burst the ghost below 40% within its 30s window."},
-   position:{Tank:"Boss at the platform edge; ghost taken in the center.",Healer:"Spread, in range of the melee stack and the spread ranged.",Melee:"Loosely stacked behind the boss; dip to water for Miasma.",Ranged:"Spread around the boss, clear of acid and the center."}},
+   note:"Beat the body, then the ghost Kathris (she flees at 40% = the kill). Tank along the water's edge; dip into the water for Reeking Miasma; heavy raid AoE from Boiling Scream; tank-swap on Vicious Bite.",
+   special:[{label:'Miasma water-dips',players:[]},{label:'Ghost burn cooldowns',players:[]}],
+   tactics:{Tank:"Two tanks take turns; hold him along the WATER'S EDGE facing along it so he never turns to the raid. Swap on each Vicious Bite bleed (~every 20s). At <10% bring him to the MIDDLE so you grab Kathris the instant she appears there.",Healer:"Boiling Scream (every 20-35s, ~600 + ~100/2s for 30s, raid-wide, unavoidable) plus Reeking Miasma pressure - AoE/HoT healing. Keep the bleeding tank up.",Melee:"If you get Reeking Miasma, step into the water to wash it off (get out before the next Boiling Scream boils it). Stay spread so Rotting Spit catches one. Burn Kathris to 40% in her window (cooldowns).",Ranged:"Spread on the inland side so Reeking Miasma doesn't chain; don't drop acid in the center. Burst Kathris to 40% within her 30s window or the body reanimates (+20% damage taken)."},
+   position:{Tank:"Boss along the water's edge; to the middle for Kathris at <10%.",Healer:"Spread, in range of melee near the water and ranged inland.",Melee:"Spread behind him near the water; dip for Miasma.",Ranged:"Spread on the inland side, clear of acid and the center."}},
   {id:'kathris',name:'Kathris the Haunted',bl:'Execute / final Soul Tether',
-   note:"One of Hyjal's harder fights. INTERRUPT Shriek (raid silence) with 2+ assigned, DECURSE Tortured Mind on 7 (expiry mind-controls them), tank-swap after each Shrouding Bolt (+100% its damage per stack). Soul Tether at 30/20/10% HP (control timing by holding DPS): Soul Rip players go to pre-set sectors, drop Phantasms close-but-not-stacked (Fractured Soul hurts), then CC/kill them before they reach the boss. Melee go max range during the channel (Aura of Fear).",
-   special:[{label:'Shriek interrupts (2+)',players:[]},{label:'Tortured Mind decurse',players:[]}],
-   tactics:{Tank:"Tank-swap after every Shrouding Bolt. Move the boss 15-20yd into the designated sector before each Soul Tether so Soul Rip players have room (the boss teleports to center during the cast).",Healer:"Heavy Shadow damage throughout - Shriek hits the whole raid. Keep Soul Rip and Fractured Soul targets topped; they can't stack tightly. Pre-cast around silences.",Melee:"During the Soul Tether channel, play at MAX range to avoid Aura of Fear (15yd fear around the boss). Help cleave Phantasms once they converge.",Ranged:"Assigned players INTERRUPT Shriek (2+) and DECURSE Tortured Mind - failing either usually wipes the raid. If Soul Rip'd, go to your sector, drop the Phantasm near the others but not on top, then CC/kill them (a Paladin Holy Wrath AoE-stun is ideal)."},
-   position:{Tank:"Boss pulled into a sector before each Tether; swapped every Shrouding Bolt.",Healer:"Spread, covering Soul Rip players in their sectors.",Melee:"On the boss; back off to max range during Soul Tether.",Ranged:"Spread; Soul Rip players use the 3 pre-set sectors (1st/2nd/3rd Tether)."}},
+   note:"Kathris starts at 40% and rips souls at 30/20/10%. KICK Shriek every cast (two teams), DECURSE Tortured Mind, one tank soaks Shrouding Bolt. Soul Rip waves go right/middle/left; stun and kill the souls.",
+   special:[{label:'Shriek kick teams (2)',players:[]},{label:'Tortured Mind decurse',players:[]}],
+   tactics:{Tank:"One tank holds her in the middle of the cave all fight. Shrouding Bolt (every 23s+) doubles the next hit but wears off, so you take them all. You're in the middle for each Soul Tether so the Soul Rip waves spread around you.",Healer:"Shriek hits ~3,000 raid-wide if a kick is missed; Haunt (~once/min, ~600/s for 5s) - cooldown each. Keep Soul Rip players topped (burst ~30% health); decurse Tortured Mind within 12s.",Melee:"Two KICK teams for Shriek (0:07, every 20s). Stay off the tank (Shrouding Bolt). During Soul Tether, play at MAX melee range just outside the fear ring; help stun and kill souls.",Ranged:"Kick / decurse as assigned. When Soul Rip'd (5/8/10 at 30/20/10%), run out past the stone ring to the wave's spot (right, then middle, then left), near but not on each other. Stun souls closest-first; Holy Wrath stuns the pack."},
+   position:{Tank:"Boss held in the middle of the cave all fight.",Healer:"Behind her toward the arch; covers Soul Rip waves.",Melee:"On her back at max melee range; out of the fear ring on Tether.",Ranged:"Behind her; Soul Rip waves go right/middle/left."}},
   {id:'anara',name:'Anara Chillwind',bl:'On pull',
-   note:"Positioning + dispel check alternating Lunar and Umbral phases. Fire on the tank (Lunar/Umbral Fire) is dispelled once the tank has moved OUT (it blows up in 20yd). Marks on players are dispelled while moving in a set direction (Lunar = clockwise/left). Starfall in Lunar; Lunar Cascade and Singularity are the phase-transition burst moments - pre-top and use defensives.",
-   special:[{label:'Tank Fire dispeller',players:[]}],
-   tactics:{Tank:"As soon as Lunar/Umbral Fire starts casting on you, move OUT; the off-tank taunts when it lands. A dedicated dispeller must stay in range to clear the Fire once you're clear (Paladins self-dispel). Don't move out of dispel range.",Healer:"Her phase-enders (Lunar Cascade, Singularity) plus overlapping marks do massive raid damage - pre-top and have the raid use defensives/Healthstones. Keep a dispel ready for the tank Fire.",Melee:"Stack behind Anara and move on command: clockwise/left in Lunar, careful spacing in Umbral. Get out of Black Holes instantly (they drag you in and kill).",Ranged:"Dispel your Lunar/Umbral Mark while moving in the set direction, placed so you don't cut anyone off. After Starfall, the whole raid rotates counter-clockwise/right. Stay out of Collapsing Stars and Black Holes."},
-   position:{Tank:"Anara on the edge of the inner circle facing in; tank kites Fire out but stays in dispel range.",Healer:"Behind the boss in the stack line; mobile, dispel-ready.",Melee:"Stacked behind the boss, rotating with the raid.",Ranged:"In the stack line; rotate on cue, spacing out marks."}},
+   note:"Moon cycle (Lunar, Umbral, Singularity). Marks dispelled at the edge (they leave Stars / Black Holes); Fire on the tank vents into the raid; move clockwise on Starfall; the whole raid rotates round the platform.",
+   special:[{label:'Mark dispellers',players:[]},{label:'Tank Fire dispeller',players:[]}],
+   tactics:{Tank:"Two tanks. On Lunar/Umbral Fire (0:10/0:42, 1:33/2:05), walk clear of the raid, the off-tank taunts, and you're dispelled out there within ~4s (it vents ~1,200-2,200/4s and bursts ~2,400). Tank Singularity (~2:20) away from the raid; stay in dispel range.",Healer:"Phase-enders hit hard: Lunar Cascade (~1:03 knockbacks) and Singularity (15s pull, ~2:20) - save raid cooldowns. Dispel the tank Fire fast once the tank is clear.",Melee:"Stay close and move CLOCKWISE round the platform with the raid. If marked, go to the edge near others but not stacked and get dispelled there; never stand on a Collapsing Star / Black Hole.",Ranged:"Dispel your mark at the edge (assigned dispellers), spreading Black Holes in a line not a clump. On Starfall (0:21/40/58) move a few yds the same way as the cast ends."},
+   position:{Tank:"Anara central; Fire walked out, Singularity tanked away; stays in dispel range.",Healer:"With the rotating raid, dispel-ready.",Melee:"Close around her, rotating clockwise.",Ranged:"Close, rotating; marks taken to the edge, Black Holes in a line."}},
   {id:'minderel',name:'Elder Minderel',bl:'Phase 2',
-   note:"Part healer fight, part add management. P1: the Elder is passive - kill the two Huntresses (keep them 30yd apart; swap at 50% when they cast Lunar Rage), kite the deadly Druid of the Claw, kill Druids of the Talon and Sentinels, and heal Ala'ro to 100% to start P2 (YOU set the timing - don't push until both Huntresses are dead). P2: the Elder wakes; dodge Cyclone, taunt on Faerie Fire, decurse Prismatic Affliction, heal Moonfire.",
-   special:[{label:'Druid of the Claw kiter',players:[]},{label:'Prismatic Affliction decurse',players:[]}],
-   tactics:{Tank:"Keep the two Huntresses 30yd apart so Strength of the Moon doesn't buff them. Do NOT tank the Druid of the Claw (kiter handles it) but you can stun it. In P2 pick up adds and taunt the Elder on Faerie Fire (armor shred). Move the boss after Cyclone so it doesn't clip the raid returning.",Healer:"Heal Ala'ro up in P1 but DON'T hit 100% until both Huntresses are dead (you set P2 timing). Priority-heal Moonfire targets. Damage is steady but manageable.",Melee:"Swap off a Huntress the instant she hits 50% (Lunar Rage) - don't greed. Cleave Sentinels (low HP) so they don't reach healers.",Ranged:"Kill Druid of the Talon spawns; the assigned kiter slows the Druid of the Claw. Decurse Prismatic Affliction ASAP (expiry = big damage + damage-done debuff). Dodge Cyclone."},
-   position:{Tank:"Huntresses split to either side of the Elder (30yd apart); Elder central in P2.",Healer:"Central, covering raid + Moonfire targets; keep an eye on Ala'ro.",Melee:"On the active Huntress/Elder; peel to Sentinels.",Ranged:"Spread; kiter handles the Druid of the Claw; dodge Cyclone's path."}},
+   note:"P1 adds: two Huntresses (swap at half on Lunar Rage), Sentinels, Druids of the Talon (debuff Ala'ro), and a Berserk Druid of the Claw a hunter must kite. Heal Ala'ro to full to start P2; burn the Elder while Crystallize freezes him.",
+   special:[{label:'Druid of the Claw kiter (hunter)',players:[]},{label:'Prismatic Affliction decurse',players:[]}],
+   tactics:{Tank:"Two tanks, one per Huntress, a little apart. Gather Sentinels (from 0:24) with the main tank. Do NOT tank the Druid of the Claw (the hunter kites it). In P2 taunt the Elder on Faerie Fire and move him after Cyclone.",Healer:"Heal Ala'ro the WHOLE fight but reach full only once both Huntresses are dead (you set P2 timing). Heal Moonfire (7 players) and the Lucent Beam targets.",Melee:"Start on Sylandris; swap to Aelandra as she casts Lunar Rage at half, then back. Cleave Sentinels. Help on the iceberg Talons via a Draught of Water Walking.",Ranged:"Kill the two Druids of the Talon on the north-west/north-east icebergs (they debilitate Ala'ro). Decurse Prismatic Affliction's Enfeeble within 10s (~3,700), cure Bloom. Dodge Cyclone and Lucent Beam ground bursts."},
+   position:{Tank:"Huntresses split either side of the Elder; Elder central in P2.",Healer:"Central, covering the raid, Ala'ro and Moonfire targets.",Melee:"On the active Huntress/Elder; peel to Sentinels.",Ranged:"15-20yd north; kill iceberg Talons; a hunter kites the Druid of the Claw."}},
   {id:'stillwind',name:'Tracker Stillwind',bl:'Sub-15% enrage',
-   note:"Tight-movement + output check. Stack the whole raid around the boss (off the current tank) so everyone instantly sidesteps Multi-shot (4s frontal channel). Dodge Freezing Arrow traps (arm after 3s; stepping on one stuns you). Howling Wind pushes you to an edge - run against it, or trigger a Frost Trap's ice to kill the pushback. Heavy tank damage; swap mainly on Pierce Armor (-75% armor). Enrages ~15%.",
-   special:[],
-   tactics:{Tank:"Your position is everything: keep the boss where the raid can sidestep Multi-shot, but never slam the stacked raid with Burning Blade - especially right after Multi-shot when they've shifted toward you. Tank-swap on Pierce Armor casts (watch Chilling Blade stacks). Lead the raid out first on Freezing Arrow.",Healer:"Hefty constant damage - the frost aura, bleeds (Serrated Barbs) and spiky tank hits. Keep uptime high by moving early. Consider a 3rd healer / respec; this is healing-heavy.",Melee:"Stay stacked around the boss (not on the tank) so you can instantly sidestep Multi-shot. Move as a unit off Freezing Arrow traps. Keep uptime to beat the ~15% enrage.",Ranged:"Same stack-and-sidestep. On Howling Wind, run against the push or stand in a triggered Frost Trap's ice to cut the pushback. Don't get clipped by Multi-shot."},
-   position:{Tank:"Boss held where the raid can dodge the frontal; tank apart from the raid stack.",Healer:"Stacked with the raid around the boss; move early off traps.",Melee:"Tight around the boss, off the tank's frontal arc.",Ranged:"Stacked around the boss near mid-arena; sidestep frontals and winds."}},
+   note:"A ridge with a wind. Tank faces him away, melee behind, ranged 12-18yd out. Step out of Multi-Shot cones and off Freezing Arrow traps; walk INTO Howling Wind or get thrown off the ridge; swap on Pierce Armor.",
+   special:[{label:'Pierce Armor tank swap',players:[]}],
+   tactics:{Tank:"Face him away at the ridge. Fire halves: Burning Blade hits you + 5yd (~3,000). Frost halves: Chilling Blade stacks; taunt-swap on Pierce Armor (~1:02, every 23s) or at 2 stacks with no Pierce up. Kill before the ~4:30 berserk (~15% enrage).",Healer:"Heavy steady damage - Serrated Barb bleeds (5 players, ~2,100 + ~840/3s) and the tank at every fire switch. Move early off traps; consider a 3rd healer.",Melee:"Stay behind him, never in front (Burning Blade), off the tank. Step out of Multi-Shot cones (4s, ~850/s) and off Freezing Arrow traps (arm in 3s).",Ranged:"12-18yd south-east, a little apart. Step out of cones and traps. On Howling Wind (1:00, 1:29) get close to the Wind with open ground behind you before the heavy push; stay off the ridge edge."},
+   position:{Tank:"Faces him away at the ridge; swapped on Pierce Armor.",Healer:"Between the ranged, 12-18yd out; move early off traps.",Melee:"Behind him, off the tank; sidestep cones.",Ranged:"12-18yd south-east, a little apart; off the edge; walk into the wind."}},
   {id:'thornscouncil',name:'Council of Thorns',bl:'Final burn',
-   note:"Hyjal's most complex fight: 4 bosses that SHARE a health pool, each with a 20yd aura (buff the council or debuff you) so keep them spread. Maeve Whisperwind's Tranquility (1.5s massive heal) MUST be interrupted every cast. Baelin Ashleaf busts the tank (Cat bleeds + Bear Mauls) - Tranquilizing Shot removes his Tiger's Fury, and tanking him behind a pillar blocks his line-of-sight Empowering Roar. Elder Sendariel: Barkskin, Hurricane, treants. Lady Starsong: dispel Moonfire carefully (drops an arcane pool).",
-   special:[{label:'Maeve Tranquility interrupts',players:[]},{label:'Tranquilizing Shot on Baelin',players:[]}],
-   tactics:{Tank:"Keep all four bosses 20+ yd apart (their auras). Tank Baelin behind a pillar to block Empowering Roar (LoS-based) and survive his Cat/Bear burst. A Prot Warrior is ideal on Maeve to help interrupt Tranquility. Separate Sendariel and Starsong so their effects don't overlap the raid.",Healer:"Emerald Weakness (-15% healing) and Astral Weakness (+25% arcane/nature taken) stack near those bosses - heal through it and keep the Baelin/Maeve tanks up. Expect spiky arcane from Starsong (Starsurge).",Melee:"DPS the shared pool evenly. Dodge Hurricane and the Force of Nature treant circles. Help interrupt Maeve if assigned. Kill treants fast.",Ranged:"Primary job: INTERRUPT Maeve's Tranquility every cast (backup kickers behind the Prot Warrior). Dispel Starsong's Moonfire away from the group (it drops an arcane pool). Spread for Mass Insect Swarm."},
-   position:{Tank:"Four bosses spread 20+ yd apart; Baelin tucked behind a pillar.",Healer:"Positioned to cover all four tank spots without sitting in the debuff auras.",Melee:"Cleaving the shared pool; on treants when they spawn.",Ranged:"Spread between bosses; dedicated interrupters stationed on Maeve."}},
+   note:"Four druids share HP, split north/south 40+yd apart. KICK Maeve's Tranquility every cast; a warlock tanks Starsong at range; a paladin kites Sendariel's Treants in the south; tank cooldowns for Baelin's bear form.",
+   special:[{label:'Maeve Tranquility kicks',players:[]},{label:'Starsong warlock tank',players:[]}],
+   tactics:{Tank:"North: two tanks hold Baelin + Mave side by side (tank cooldowns in Baelin's bear form or he kills you; Empowering Roar stacks +5% as bear ends). South: a paladin tanks Sendariel and KITES his Treants round the alcove (Consecration + Frost Trap). Keep the groups 40+yd apart.",Healer:"Two healers in the south group (spread from the paladin, out of Hurricane). Heal through the resist auras near the bosses; cure Mass Insect Swarm. The warlock tanking Starsong needs their pet healed (Soul Link).",Melee:"North - cleave Baelin + Mave (the shared pool). Help KICK Maeve's Tranquility (0:21, every 22s, 1.5s) - one that finishes heals all four ~350,000.",Ranged:"A warlock holds Starsong ~25yd north-east (Arcane-resist gear, Soul Link, Felhunter, MR potion; dispel her Moonfire, step out of its circle). South hunters / frost mage help the paladin slow Treants; walk out of Hurricane."},
+   position:{Tank:"Baelin + Mave north; Sendariel south with the paladin; groups 40+yd apart.",Healer:"Two south with the kite group; cover the north tanks without sitting in the auras.",Melee:"North, cleaving Baelin + Mave; kick Maeve.",Ranged:"Warlock holds Starsong NE; south casters help on Treants; out of Hurricane."}},
   {id:'nythus',name:'Nythus the Dreambound',bl:'Dreamless Waking stun',
-   note:"A mana/positioning fight (currently buggy - cheesable). Permanent Rootbound Agony raid DoT. FOCUS Crushing Brambles - roots on 6 with a 20s cast that crushes them; kill or CC the roots (the tank can be brambled too). Spread ranged for Emerald Lightning. Tank-swap at 2 stacks of Breath of Decay (frontal, +60% nature taken). At 100% mana Unstable Dream knocks back + buffs everyone, then Nythus is stunned +100% damage taken for 10s - save cooldowns.",
-   special:[{label:'Crushing Brambles killers',players:[]}],
-   tactics:{Tank:"Face Nythus to one side, away from the stacked melee/healers. Swap at 2 stacks of Breath of Decay. If you get Crushing Brambles at a bad time, use a defensive - ranged will help free you.",Healer:"Constant Rootbound Agony plus burst makes this damage-heavy. During the mana-regen window burn mana to sustain the raid, then ease off (currently only one regen phase works).",Melee:"Stack with healers opposite the tank. Focus Brambles roots (you can attack your own). Don't run out and start a big Emerald Lightning chain.",Ranged:"Stay spread for Emerald Lightning. Kill/CC Crushing Brambles roots fast - including on a brambled tank. Save cooldowns for the Dreamless Waking stun (+100% damage taken)."},
-   position:{Tank:"Boss faced to one side, away from the stack.",Healer:"Stacked with melee on the far side.",Melee:"Stacked with healers; swap to Brambles roots.",Ranged:"Spread out (3-4 stay out, the rest can stack melee to cheese Lightning)."}},
+   note:"Stationary, ends at 10%. Stack north with two ranged far out for Emerald Lightning; SWAP every Breath of Decay; break Crushing Brambles; refill mana in Unstable Dream, then burn the Dreamless Waking stun (double damage).",
+   special:[{label:'Crushing Brambles breakers',players:[]}],
+   tactics:{Tank:"One tank ~25yd south (huge hitbox); SWAP every Breath of Decay (every 18s, ~3,700 + 60% Nature taken - a second on the same tank is far worse; the other tank runs south first, then taunts). Nobody else in front.",Healer:"Rootbound Agony ~140/2s all fight; refill mana during Unstable Dream (~0:51), then heal the burn. Keep the two far-out ranged topped (Emerald Lightning ~1,500).",Melee:"Stack tight on his NORTH side ~20yd out with the healers. Break Crushing Brambles roots fast (you can be rooted too). Save cooldowns for the Dreamless Waking stun (~1:26, double damage).",Ranged:"Only two stand far out (13yd from anyone) for Emerald Lightning; the rest stack north. Break every bramble (including a far-out player's). Burn the Dreamless Waking stun with everything."},
+   position:{Tank:"~25yd south of the boss; swapped every Breath.",Healer:"Stacked on the north side ~20yd out.",Melee:"Stacked north; swap to Brambles.",Ranged:"Two far out 13yd apart; the rest stacked north."}},
   {id:'wildking',name:'The Wild King (Valdrus Blackthorne)',bl:'Wild Form (final phase)',
-   note:"Hyjal's final and hardest fight. P1 cycles 3 forms (30s each, never repeating): Spider (stack, dispel poison, kill 5 cocoons), Dread Raven (Tremor Totem for the fear, tank-swap Dire Laceration), Thunder Lizard (spread, dodge Savage Slam charge, Chain Lightning must only hit the tank - Grounding Totem in the tank group). 85% Dreamfall (raid DoT); 65% Convoke the Spirits spawns Wild Spirits that fixate and one-shot on contact - never greed, drag them through the boss, DoT them. 45% Wild Form for the finish (one ability per form + Assimilation pools that heal him).",
-   special:[{label:'Grounding/Tremor Totems (tank group)',players:[]},{label:'Wild Spirit fixate callers',players:[]}],
-   tactics:{Tank:"Bring him to the middle once threat is set. Tank-swap on Dire Laceration (Dread Raven). In Thunder Lizard keep Chain Lightning on you only - 2 Shaman with Grounding Totem in the tank group neutralize it - and stay max range from melee after Savage Slam. In Wild Form, drag the Assimilation pools away so they don't heal him.",Healer:"Fixed raid DoT from 85% (Dreamfall) on, climbing in Wild Form - keep the raid topped. Cover fear (Dread Raven) and Malignancy poison ticks. Pre-top before Convoke chaos.",Melee:"Spider: burst the 5 cocoons (AoE/explosives, save sappers for post-65% Spiders). Thunder Lizard: move out when he charges Savage Slam, stay max range from the tank for Chain Lightning. From 65%, drag fixating Wild Spirits through the boss for cleave - never let one reach its target.",Ranged:"Stack for Spider/Dread Raven, spread for Thunder Lizard. From 65% instantly DoT every Wild Spirit and watch your own debuffs/blue beam - if fixated, run far until it dies. Never greed a Spirit."},
-   position:{Tank:"Boss centered; max range from melee in Thunder Lizard; pulls Assimilation pools away in Wild Form.",Healer:"Central, mobile; covers fear and fixate movement.",Melee:"On the boss; spread on your side in Thunder Lizard; drag Spirits through the boss.",Ranged:"Stack or spread by form; from 65% DoT all Wild Spirits and run fixates out."}}
+   note:"P1 cycles Spider / Thunder Lizard / Dread Raven (~30s each). Dreamfall from 85%; Wild Spirits fixate from 65% (kite through the boss); Wild Form from ~44% (hardest) with Assimilation pools that heal him.",
+   special:[{label:'Grounding/Tremor Totems (tank group)',players:[]},{label:'Wild Spirit kiters',players:[]}],
+   tactics:{Tank:"Hold him in the middle faced away; a Grounding Totem in your group eats a Cosmic Wrath between forms. Swap on Dread Raven's Dire Laceration. In Thunder Lizard stay 10+yd from melee (Chain Lightning); in Wild Form drag Assimilation pools away (they heal him).",Healer:"Dreamfall from 85% (~110 Nature/2s, climbing in Wild Form - NR helps); cleanse Malignancy; cover Dreadful Screech fear (or Tremor Totem). Pre-top before the 65% spirits.",Melee:"Spider: stack, break the 5 cocoons (sappers/dynamite; save a sapper for post-65%). Thunder Lizard: spread, 10+yd off the tank, run out of Savage Slam. From 65% kite your Wild Spirit through the boss for cleave - never let one reach you (~3,400 in 10yd).",Ranged:"Stack for Spider/Raven, spread 22yd for Thunder Lizard (5yd apart, Grounding eats a Chain Lightning). From 65% kill every Wild Spirit on spawn; if fixated, kite it through the boss. Stay out of Wild Form pools."},
+   position:{Tank:"Boss in the middle; 10+yd from melee in Lizard; pulls Assimilation pools away in Wild Form.",Healer:"~12yd behind; covers fear and fixates.",Melee:"On the boss; spread in Lizard; kite Spirits through the boss.",Ranged:"~18yd; stack or spread by form; kill/kite every Wild Spirit from 65%."}}
 ],
-// ── BARROW DEEPS (WoW Forever, 10-man) - Player POV briefings. Tactics from the Progress raid team (mobalytics.gg). ──
+// ── BARROW DEEPS (WoW Forever, 10-man) - Player POV briefings. Tactics distilled from the narrated 3D guides at wowfguides.com. ──
 barrow:[
   {id:'chillhowl',name:'Chillhowl',bl:'On pull',
-   note:"Shimmering Caverns (Winterspring entrance). A tank-swap fight: Bitter Cold stacks on the tank and raises Rime Slam (frost) damage; Snowlder Toss (high frost at range), Stalagmite Upheaval (icicles under players), Frigid Squall (10s pull-in channel) then Furious Smash + Snowdrift.",
+   note:"One 51-second loop built around Frigid Squall. Bitter Cold stacks on the tank from every melee hit (each raises Rime Slam frost ~2%, never falls off). Stalagmite Upheaval and Snowlder Toss splash 5yd; Frigid Squall pulls the raid in, then Furious Smash + a Snowdrift ice patch.",
    special:[{label:'Bitter Cold tank swap',players:[]}],
-   tactics:{Tank:"Swap at ~15-20 stacks of Bitter Cold (raises Rime Slam frost damage 2%/stack). Save tank cooldowns for high stacks late, and agree who takes the heavier stacks.",Healer:"Don't stand near the ranged DPS (so their Snowlder Toss dodges don't land on you). Keep the tank topped as Bitter Cold ramps Rime Slam.",Melee:"Spread for Stalagmite Upheaval (icicle, 5yd). When Frigid Squall channels, run AWAY from the boss before Furious Smash and the Snowdrift ice patch land on him.",Ranged:"Stay as FAR from the boss as possible for time to sidestep Snowlder Toss. Spread for Stalagmite; run out on Frigid Squall."},
-   position:{Tank:"Boss tanked in place; stacks managed with a swap.",Healer:"In range but not stacked on the ranged.",Melee:"Spread; run out from the boss on Frigid Squall.",Ranged:"Far out and spread; run out on Frigid Squall."}},
+   tactics:{Tank:"Face him away. Rime Slam hits every 10s (~2,200) and each melee hit adds Bitter Cold - swap around 10 stacks (~1 min in); with one tank save a big cooldown for 15+. After each Frigid Squall drag him 30-50yd onto clean ground, rotating the same way so old Snowdrifts stay behind.",Healer:"Frigid Squall (0:40, 1:30, 2:20) ticks Blizzard raid-wide for 10s and ends in Furious Smash (~2,500) - save cooldowns for each. Keep the tank topped as Bitter Cold ramps Rime Slam.",Melee:"Stay 5yd apart (Stalagmite Upheaval ~1,300 and Snowlder Toss ~3,500 both splash 5yd). On Frigid Squall run AGAINST the pull with the raid; it ends in Furious Smash + a Snowdrift - don't stand in the ice.",Ranged:"5yd apart. If he turns to you for Snowlder Toss, move ~6yd. Run against the Frigid Squall pull like everyone and re-form on clean ground."},
+   position:{Tank:"Boss faced away; dragged 30-50yd to clean ground after each Squall, rotating the same way.",Healer:"Behind the boss with the raid, 5yd spacing.",Melee:"Half-circle behind the boss, 5yd apart; run against the Squall.",Ranged:"Spread behind the melee, 5yd apart; sidestep Snowlder Toss."}},
   {id:'khalith',name:'Khalith the Dreadspinner',bl:'On pull',
-   note:"Two-boss fight (Khalith + Broodweaver Arrax) in Silken Hollow. They must die together; Arrax has ~200k more HP, so focus Arrax and cleave Khalith. Keep Khalith slowed (Fixate + Coiled Gallows web); dispel Arrax's Ruinous Blight; Arrax's Dreadful Pierce hits the tank hard.",
-   special:[{label:'Khalith slow/kite',players:[]},{label:'Ruinous Blight dispel',players:[]}],
-   tactics:{Tank:"Hold Arrax (the higher-HP boss) and keep it near Khalith for cleave. Dreadful Pierce hits hard - stay topped. Keep Khalith picked up/slowed so it doesn't sprint at its fixate target.",Healer:"Dispel Arrax's Ruinous Blight (poison volley + DoT). Heal the tank after Dreadful Pierce + Blight (they can land together). Keep fixated players alive.",Melee:"Stay in cleave range of Khalith while hitting Arrax. Help free a webbed (Coiled Gallows) fixate target. Swap fully to Khalith only if it falls behind.",Ranged:"Keep Khalith SLOWED at all times (e.g. Frost Shock). If Fixated, kite Khalith through/around Arrax. Dispel Ruinous Blight; focus Arrax and cleave Khalith."},
-   position:{Tank:"Arrax held near Khalith so the raid cleaves both.",Healer:"In range of both tanks and fixate targets.",Melee:"On Arrax, in cleave range of Khalith.",Ranged:"Spread; fixated players kite Khalith around Arrax."}},
+   note:"Two bosses - Broodweaver Arrax (more HP, tanked in place) and Khalith, who fixates one player every 21s and chases for 20s ignoring threat. They must die within a few seconds; if one dies first the other enrages (~10s) = wipe. Keep Khalith slowed and cleave her through Arrax.",
+   special:[{label:'Khalith slow (assigned)',players:[]},{label:'Ruinous Blight dispel',players:[]}],
+   tactics:{Tank:"Hold Arrax in place - most DPS go on her, Khalith takes cleave when kited through. Dreadful Pierce (~every 15s, 2s cast, ~2,200) - shield or cooldown each.",Healer:"Dispel Ruinous Blight fast (~every 25s, ~1,700 Nature + poison; over half the raid's damage, and can line up with a Pierce). Keep fixated players alive while they kite.",Melee:"Stay on Arrax; if fixated, step aside and kite Khalith through the melee for cleave. Break a Coiled Gallows web off a caught player at once.",Ranged:"Keep Khalith SLOWED at all times (one assigned: Frost Shock / Crippling Poison / Wing Clip / Hamstring). If fixated, kite her through Arrax. Dispel Ruinous Blight."},
+   position:{Tank:"Arrax tanked in place, faced away; melee on her.",Healer:"25-35yd south, covering the tank and fixate targets.",Melee:"On Arrax; fixated players kite Khalith through the melee.",Ranged:"25-35yd south, spread; fixated players kite Khalith through Arrax."}},
   {id:'amethrax',name:'Amethrax',bl:'On pull',
-   note:"Shimmering Caverns (2nd from Winterspring). 2-tank fight at a wall edge: Crystal Breaker (frontal cone + knockback + Jagged Wounds stacks), Geode Pulse (raid-wide Arcane), and Amethyst Attunement/Expulsion spawning PERMANENT crystals - a space check.",
-   special:[{label:'Crystal Breaker tank swap',players:[]}],
-   tactics:{Tank:"Park Amethrax at a wall with its back to it; keep the raid behind. Tank-swap on Crystal Breaker (frontal, Jagged Wounds +50%/stack); the off-tank stays out of the cone. Drop each permanent crystal (Attunement/Expulsion) close to the last to conserve room.",Healer:"Raid-wide Geode Pulse Arcane + its DoT twice per cycle - top the raid. Keep the tanks up through stacked Crystal Breakers.",Melee:"Stay BEHIND the boss, never in front (Crystal Breaker cone + knockback). Mind the shrinking room as permanent crystals spawn.",Ranged:"Behind the boss; spread for Geode Pulse. Avoid the permanent crystals (they damage nearby players)."},
-   position:{Tank:"Boss at a wall edge faced away; crystals dropped together.",Healer:"Behind the boss; mobile as the room shrinks.",Melee:"Behind the boss, out of the frontal.",Ranged:"Behind the boss, spread, clear of crystals."}},
+   note:"61-second loop, 2 tanks (one paladin can solo with enough DPS). Geode Pulse is the healing check; Crystal Breaker is a frontal tank-buster that ramps; Amethyst Attunement/Expulsion drop PERMANENT crystals - walk him along the wall away from each, same direction, or the room fills (soft enrage).",
+   special:[{label:'Crystal Breaker tank swap (A,B,A)',players:[]}],
+   tactics:{Tank:"Back to the wall, boss faced away. Taunt-swap after each Crystal Breaker (0:40/0:50/1:00, ~3,900 + knockback, each makes the next harder); off-tank out of the cone. Walk him ~25-40yd along the wall the SAME direction after Attunement (0:30) and Expulsion (1:01) so crystals stay behind.",Healer:"Geode Pulse hits the raid ~900 Arcane + DoT at 0:06 and 0:18 (about half the raid's damage) - the healing check. Shield/top the tank before each Crystal Breaker.",Melee:"Always behind the boss (Crystal Breaker is frontal). Follow him along the wall and never stand near an old crystal (~500 Arcane/s).",Ranged:"25-40yd back, spread for Geode Pulse; move with the boss along the wall, clear of the permanent crystals."},
+   position:{Tank:"Back to the wall, faced away; walks him along the wall away from each crystal, same direction.",Healer:"Behind the boss; mobile as the room shrinks.",Melee:"Behind the boss, out of the frontal.",Ranged:"25-40yd behind, spread, clear of crystals."}},
   {id:'tangleclaw',name:'Elder Tangleclaw',bl:'<30% / final burn',
-   note:"Blackmaw Den (nearest the Blackmaw Hold entrance). A totem-priority fight; can be solo-tanked. Chain Lightning (spread), Summon Totem drops 2 at a time - kill priority Fire > Wind/Water > Earth. At 30% Totemic Resurgence re-summons and heals totems.",
+   note:"One-tank totem-priority fight. Chain Lightning jumps to 5 (spread 5yd). Every ~45s two totems spawn (single-target damage only); kill order Fire > Water > Wind > Earth. At 30% Totemic Resurgence re-summons missing totems and heals any still up.",
    special:[{label:'Totem kill-order caller',players:[]}],
-   tactics:{Tank:"Can solo-tank - the 2nd tank can DPS-spec for totem damage. Save damage-reduction cooldowns for <30% and for high Wind Totem (attack-speed) stacks. Don't let Earth Totem's Raging Rumblers pile on healers.",Healer:"Watch Wind Totem ramping the boss's attack speed on the tank. Steady raid healing through Fire Totem's Fire Nova and Chain Lightning.",Melee:"Burn the priority totem each set (Fire first). Don't cleave/AoE-push the boss into a totem so Totemic Resurgence (30%) doesn't heal it. Kill Raging Rumblers from Earth Totem.",Ranged:"Spread for Chain Lightning (bounces to 5). Priority: Fire Totem, then Wind/Water, then Earth; with all four up, Fire > Water > Wind > Earth."},
-   position:{Tank:"Boss tanked centrally.",Healer:"In range; mind the tank during Wind Totem.",Melee:"On the priority totem each set; off the boss to avoid feeding Resurgence.",Ranged:"Spread for Chain Lightning; focus totems by priority."}},
+   tactics:{Tank:"Hold him; one tank is enough (the other can DPS-spec). Use cooldowns while a Wind Totem (+10% attack speed/stack) is up; hold Earth Totem's Raging Rumblers until the totem dies (killing it despawns them). Don't push him past 30% with totems up.",Healer:"Fire Totem's Flame Nova ramps +20%/pulse raid-wide - heal through it; watch the tank during Wind Totem.",Melee:"Single-target the priority totem each set (Fire first); break a Water Totem's bubble (it stays after the totem dies; a BoP frees instantly). Don't cleave the boss into a totem before 30%.",Ranged:"Spread 5yd for Chain Lightning. Priority Fire > Water > Wind > Earth; after 30% kill all four in order with cooldowns."},
+   position:{Tank:"Boss central.",Healer:"In range; mind the tank during Wind Totem.",Melee:"On the priority totem each set; off the boss near 30%.",Ranged:"Spread 5yd; focus totems by priority."}},
   {id:'wellofsorrow',name:'Well of Sorrow',bl:'On pull',
-   note:"The Watchers rep gate (Fungi Forest). A DPS/enrage check - 4-minute enrage, ~1.22M HP. Use Power Overwhelming (free spells + haste, ramping self-damage) to pump, then clear it by stepping into a Corrupted Tear's poison pool.",
-   special:[{label:'Power Overwhelming / pool management',players:[]}],
-   tactics:{Tank:"Light tanking - Hydraulic Press (frost on target) and Merciless Flood (raid-wide frost). Mostly a numbers race; hold threat and uptime.",Healer:"Heal Merciless Flood (raid-wide) and players ramping Power Overwhelming self-damage. An AoE healing check.",Melee:"Use Power Overwhelming to pump (free abilities + haste), then clear it at high stacks (20+) by stepping into a poison pool left by a dead Corrupted Tear.",Ranged:"Same Power Overwhelming usage. Don't kill all 3 Corrupted Tears stacked - spread the kills so one player doesn't clear several pools at once."},
-   position:{Tank:"Boss tanked in the open.",Healer:"In range of the spread raid.",Melee:"Near pools to clear Power Overwhelming at high stacks.",Ranged:"Spread so Tears die apart and pools spread out."}},
-  {id:'ravus',name:'Ravus and Darlissa',bl:'',
-   note:"Locked behind The Watchers reputation. No public strategy or loot is out yet - the per-role briefing will be added once the Progress guide is published.",
-   special:[]},
-  {id:'songwood',name:"Del'lynar Songwood",bl:'',
-   note:"Locked behind The Watchers reputation. No public strategy or loot is out yet - the per-role briefing will be added once the Progress guide is published.",
-   special:[]},
-  {id:'sonya',name:'Sonya Darkhallow',bl:'',
-   note:"Locked behind The Watchers reputation. No public strategy or loot is out yet - the per-role briefing will be added once the Progress guide is published.",
-   special:[]}
+   note:"The Watchers rep gate. One tank, 5-minute enrage, all about Power Overwhelming (free spells + haste, but ramping Frost on you and allies). Pump, then clear ~18 stacks in a fel puddle left by a dead Corrupted Tear. Kill the Tears APART.",
+   special:[{label:'Power Overwhelming / puddle management',players:[]}],
+   tactics:{Tank:"Light tanking: Hydraulic Press (~every 18s, ~2,700 frost) and gather the 3 Corrupted Tears (every 40s from 0:30) west of the well. Keep Power carriers away from you. Hold threat for the 5-minute enrage.",Healer:"Merciless Flood (~every 28s, ~1,300 raid-wide) plus Power Overwhelming self-damage (~half the raid's damage) - an AoE healing check. Carriers spread, so you can't stack heals on them.",Melee:"Spread 5yd round the well (don't drift behind it or the pillars - line of sight). Use Power Overwhelming to pump, then clear ~18 stacks in a puddle; below 20% warriors keep it (free Execute).",Ranged:"20-35yd west, 5yd apart. Same Power usage. Kill the Tears APART - one carrier per puddle, and two touching puddles despawn together."},
+   position:{Tank:"Boss in the open; gathers Tears to the west.",Healer:"West with the ranged, in range of the spread raid.",Melee:"Spread loosely round the well, 5yd apart.",Ranged:"20-35yd west, 5yd apart; Tears die apart."}},
+  {id:'ravus',name:'Ravus and Darlissa',bl:'Final burn (shared HP)',
+   note:"The Watchers rep gate. Ravus & Darlissa share ONE health bar - they die together. Tank them on opposite platforms 40+yd apart (within ~15yd they go Love Crazed). Split damage; break the Primal Attraction charms.",
+   special:[{label:'Charm breakers',players:[]},{label:'Out With a Bang pool drops',players:[]}],
+   tactics:{Tank:"One tank per boss on opposite raised platforms, 40+yd apart ALL fight (Love Crazed at ~15yd: +damage, +50% attack speed). Ravish hits each tank ~every 13s (~2,500) - keep both topped. You can move a boss off a charmed player, but don't outrange your healer.",Healer:"Stand in the MIDDLE, out of both Passion Novas (~950, 30yd) and in range of both tanks. Top both tanks before ~0:25; save tank cooldowns for a charmed healer (the FARTHEST player is charmed, often from the other group).",Melee:"Physical group on one boss, apart from the casters. On Out With a Bang (from 0:15, every 30s) run out and drop the shadow pool at the room edge, stacking on old pools. BREAK charms (~7,500 damage) - no DoTs (they tick after the charm ends).",Ranged:"Casters on the OTHER boss (so each group's debuffs stay on one). Same Out With a Bang rule. Break charms fast; slows/roots/stuns/Poly/Fear/Trap/Blind/Repentance buy time, but damage breaks the CC."},
+   position:{Tank:"Ravus and Darlissa on opposite platforms, faced away, 40+yd apart.",Healer:"In the middle of the room, out of both novas, in range of both tanks.",Melee:"Physical group on one boss; drop Out With a Bang pools at the edge.",Ranged:"Caster group on the other boss; break charms."}},
+  {id:'songwood',name:"Del'lynar Songwood",bl:'9% (Time Stop)',
+   note:"The Watchers rep gate. A mage with 4 unkillable Arcane Images. Block his Arcane Orbs with bodies, dodge the Image Cascades, run from his sweeping wall (Inexorable Advance). Get him to 9% to win.",
+   special:[{label:'Orb soak groups (3 each)',players:[]}],
+   tactics:{Tank:"Two tanks. On each Arcane Orb (2 per wall, ~21s apart, first ~0:23, 3.5s cast at the tank) run ~20yd straight through one group - tank 1 through melee, tank 2 through ranged. The other tank taunts after every Orb (it leaves Arcane Vulnerability 30s) so the next Orb goes through the OTHER group.",Healer:"Stand close on the ranged side so a tank can run the Orb through you. Heal Arcane Cascade (an Image on a player: a blast/2s in 8yd) and the Orb bursts. On Inexorable Advance, run to the far wall with everyone.",Melee:"Stack on one side of Del'lynar, 3+ bodies to soak Orbs (each body strips a charge, ~900). Move 8yd off any Image that lands on you. Stay put for Runic Tempest. Run to the far wall when he teleports.",Ranged:"Stack on the other side, a few yds out, 3+ to soak Orbs. Same Image/Tempest rules. On Inexorable Advance (he + images sweep the room, stopping one line short of the far wall) run to the far wall and wait."},
+   position:{Tank:"At Del'lynar; run each Orb out ~20yd through alternating groups.",Healer:"Ranged side, close in; to the far wall on Inexorable Advance.",Melee:"One side of the boss, 3+ to soak Orbs.",Ranged:"Other side, a few yds out, 3+ to soak Orbs; far wall on the sweep."}},
+  {id:'sonya',name:'Sonya Darkhallow',bl:'Avatar / final burn',
+   note:"The Watchers rep gate, 3 phases. Tank her back-to-a-wall; Shadow Strike busts the tank (ground it or taunt); only 2 ranged out for Fan of Knives; at 75/50/25% Enveloping Shadows goes dark - stack and move together through Shadow Barrage. Avatar at 25%: kill it, then burn her.",
+   special:[{label:'Shadow Strike taunt / Grounding',players:[]},{label:'Avatar stun',players:[]}],
+   tactics:{Tank:"Her back to a wall (her kick knocks you back). Shadow Strike (from 0:16, ~every 20s, ~2,000 + 1,200/2s, -95% armor, Shadow) - the other tank taunts after each, or a Grounding Totem eats it (drop one before each kick and skip the swap; Shadow Resist Aura/Protection help). In the dark, stack at the wall. The Avatar tank taunts Sonya too on her Shadow Strike and holds both.",Healer:"Fan of Knives leaves a bleed on a ranged (~1,200/3s); Enveloping Shadows (75/50/25%, ~140/s for 22s raid-wide) - save cooldowns. In the dark you can't see players out on a Mark-of-the-Raven beam, so they must run back to be healed.",Melee:"Beside her. In the dark, stack on the tank and move together ~10yd out of each Shadow Barrage (3x, ~3,500 in 10yd) around the floor traps, re-stacking beside the void zones. At 25% save a stun for the Avatar; kill it fast, then burn Sonya.",Ranged:"Only TWO ranged out, 13+yd from anyone (Fan of Knives always catches one of them). Run a Mark-of-the-Raven beam away from the raid (from 1:30, ~1,700/s), knowing where the raid will stack. Everyone else stays in melee range."},
+   position:{Tank:"Sonya's back to a wall; stacks at the wall in the dark; Avatar tanked at the wall.",Healer:"In melee range; covers the beam-runners when they return.",Melee:"Beside her; stack and move together through Shadow Barrage.",Ranged:"Two out 13+yd; the rest in melee range."}},
+  {id:'umbrinoth',name:'Umbrinoth',bl:'20% (final burn)',
+   note:"End boss, pit lord, ~8.5-minute berserk. Faced into the north wall under the imp portal (middle at 65%). Infernal Slash is SHARED by turning him onto the raid; Rain of Chaos is raid-wide Fire; decurse Doom, run Chaos out into an Infernal line. Portals at 80/60/40%, all three at 20%.",
+   special:[{label:'Imp AoE + Holy Wrath/silence',players:[]},{label:'Felguard kiter',players:[]},{label:'Felhunter link stuns',players:[]}],
+   tactics:{Tank:"Face him into the north wall under the imp portal; drag to the middle at 65%. Just before each Infernal Slash (~every 20s, ~10,000 Fire SPLIT) turn him to FACE the raid so 10+ share it, then back. Snake a zig-zag in melee range while a Mark of Chaos is out (you leave a fire trail). Hold the imps in a pile and the Felhunters with AoE threat (never taunt). During the 20% Cave In, the kiter stuns the Felguard.",Healer:"Rain of Chaos (~every 30s, ~5,600/player raid-wide) is over half your damage - bring Fire Resistance Aura + Juju Ember and heal through. Chain-heal the Slash stack. Heal through the imp AoE burst and the 20% chaos.",Melee:"Stay 5yd apart behind him and soak every Slash (never fewer than 5 in it). Decurse Mark of Doom at once (removal ~2,400 in 5yd; left 10s = death). Imps: AoE all 12 evenly, stun at ~10% (Holy Wrath), silence (Arcane Bomb), then blow sappers/dynamite - between Slashes, not during Rain of Chaos. Stun the kited Felguard and kill it.",Ranged:"Behind him with the stack. Run Mark of Chaos OUT first (then dispel), dropping Infernals in a clockwise line round the walls. A ranged (warlock) kites the Felguard ~20yd back through the melee - never let it swing. Stun all 4 Felhunter links the instant they show (Holy Wrath/War Stomp/grenade)."},
+   position:{Tank:"Faced into the north wall under the imp portal; dragged to the middle at 65%; turned onto the raid for each Slash.",Healer:"At the back of the stack, 5yd apart; in range to chain-heal the Slash.",Melee:"Behind him 5yd apart; in on the imps and the kited Felguard.",Ranged:"Behind him 5yd apart; Chaos marks dropped in a clockwise Infernal line; one kites the Felguard."}}
 ],
-// ── ONYXIA'S LAIR (40-man) - Player POV briefing. Standard classic 3-phase fight (no mobalytics tactics page). ──
+// ── ONYXIA'S LAIR (40-man) - Player POV briefing. Tactics distilled from the narrated 3D guide at wowfguides.com (WoW Forever version). ──
 onyxia:[
   {id:'onyxia',name:'Onyxia',bl:'Phase 3',
-   note:"40-man single-boss fight in Wyrmbog, Dustwallow Marsh (attunement quest required). The classic 3 phases: P1 ground, P2 air (whelps + Deep Breath), P3 ground with fears. Mobalytics has no tactics page, so this follows the standard classic strategy.",
-   special:[{label:'Whelp off-tanks (P2)',players:[]},{label:'Fear countermeasures (Tremor/Fear Ward)',players:[]}],
-   tactics:{Tank:"P1/P3: tank Onyxia at the entrance end faced AWAY from the raid (Flame Breath + Cleave are frontal). Watch Knock Away (threat drop) and re-establish threat. P3 adds Bellowing Roar fears - use Fear Ward / Tremor Totem / Berserker Rage. Off-tanks pick up whelps from the side caves in P2.",Healer:"Keep the MT up through Flame Breath/Cleave. In P2 heal whelp tanks and anyone caught in Fireball pools or Deep Breath. In P3 the fears scatter the raid - pre-HoT and top fast; save cooldowns for the burn.",Melee:"P1/P3: stay on Onyxia's SIDE - never in front (breath/cleave) nor directly behind (Tail Swipe). Move out of Wing Buffet knockback and reposition. In P2 you can't reach her - kill whelps at the cave mouths.",Ranged:"Max range around her. In P2 she's airborne - keep DPS on her, move OUT of Fireball pools, and clear her Deep Breath fire lane. Hunters/ranged help on whelps. In P3, spread for fears and burn."},
-   position:{Tank:"Onyxia at the entrance end faced away from the raid; whelp off-tanks at the two side caves in P2.",Healer:"Behind the boss at range; mobile for fire pools and Deep Breath.",Melee:"On her flanks (avoid front and directly behind); to the whelps in P2.",Ranged:"Max range around the room; relocate for Fireball pools and Deep Breath lanes."}}
+   note:"40-man single-boss fight in Wyrmbog, Dustwallow Marsh (attunement quest required). Three phases: ground until 65%, air until 40%, then ground again with fears. Her wide frontal breath and her tail do most of the damage, so the only safe spot is a narrow strip on her side.",
+   special:[{label:'Whelp off-tanks + Lair Guards (P2)',players:[]},{label:'Fear countermeasures (Tremor/Fear Ward)',players:[]}],
+   tactics:{Tank:"P1: run up the middle, grab her and drag her to the BACK wall facing it. Flame Breath is a ~7,000 frontal (shield on the cast); Wing Buffet's knockback does nothing with her back to the wall. P2: off-tanks take the whelps from the side caves and one each of the two Lair Guards (kept apart, faced away, 5yd weapon burn). P3: ONLY you taunt as she lands and keep her faced into the wall - a feared tank lets her turn on the raid, so use Fear Ward/Berserker Rage and have the off-tank take the fear if needed.",Healer:"Shield the tank on each Flame Breath. P2: heal the whelp/Lair Guard tanks and Fireball-splash targets; stay out of Blast Nova (12yd) and Deep Breath. P3: Bellowing Roar fears repeatedly within 35yd - stand 35+yd out on her side so you never get feared, and keep the tank's fear broken (Tremor Totems down).",Melee:"P1/P3: stack tight at her LEFT legs - the only safe strip (Flame Breath is a wide frontal; Tail Sweep hits everything behind her and throws it across the room). Keep away from the two whelp-egg side caves. In P2 you can't reach her airborne - AoE the whelps at the caves.",Ranged:"Stack on her left, farther out (35+yd in P3 so Bellowing Roar never reaches you). P2: keep DPSing her in the air, move out of Blast Nova and Fireball splashes, and as she settles on each of her 8 hover spots move out of the Deep Breath band in front of her - don't wait for the cast."},
+   position:{Tank:"Drags her to the back wall faced into it; taunts her down in P3 and keeps her off the raid; off-tanks on whelps + one per Lair Guard in P2.",Healer:"On her left, 35+yd out in P3; mobile for fire and Deep Breath.",Melee:"Tight at her left legs; to the whelps in P2; clear of the side caves.",Ranged:"On her left, max range (35+yd in P3); relocate for Blast Nova, Fireball and each Deep Breath band."}}
 ]
 };
 
@@ -2844,194 +2857,242 @@ const HYJAL_STRATEGY = {
 
 // ============================================================
 // BARROW DEEPS (WoW Forever) - raid strategy doc
-// Boss tactics adapted from the Progress raid team guides (mobalytics.gg).
+// Boss tactics distilled from the narrated 3D guides at wowfguides.com.
 // ============================================================
 const BARROW_STRATEGY = {
-  overview: "Barrow Deeps - the new 10-man raid in Mount Hyjal. 8 bosses, no attunement (any level 60 can enter). 5 bosses are open from the start; Well of Sorrow, Del'lynar Songwood and Sonya Darkhallow unlock with The Watchers reputation. Boss tactics adapted from the Progress raid team (mobalytics.gg).",
+  overview: "Barrow Deeps - the 10-man WoW Forever raid in Mount Hyjal: 9 bosses. Three entrances (Mount Hyjal, Winterspring, Blackmaw Hold) drop into different wings; Well of Sorrow, Ravus & Darlissa, Del'lynar Songwood and Sonya Darkhallow sit behind The Watchers reputation, and Umbrinoth is the end boss. Tactics distilled from the narrated 3D guides at wowfguides.com.",
   tips: [
-    "Three entrances - Mount Hyjal, Winterspring and Blackmaw Hold - drop you into different wings (Fungi Forest, Shimmering Caverns, Blackmaw Den, Silken Hollow). Pick your start based on which bosses you want.",
-    "No attunement; bring the usual kit - flasks/food/pots, Healthstones, Dark/Demonic Runes, and a decurse/dispel plan.",
-    "Bring a reliable single-target slow for Khalith (Warrior Hamstring, Shaman Frost Shock).",
-    "Most fights are 2-tank with a swap on a stacking tank debuff; Elder Tangleclaw and Well of Sorrow can be solo-tanked.",
+    "Three entrances - Mount Hyjal, Winterspring and Blackmaw Hold - drop you into different wings. No attunement; pick your start by which bosses you want.",
+    "Nearly every fight is a dispel/decurse job: bring strong magic dispels, decurses and poison/disease cleansing, plus the usual flasks/food/pots, Healthstones and Runes.",
+    "Bring a reliable single-target slow for Khalith (Hamstring, Frost Shock, Crippling Poison, Wing Clip).",
+    "Most fights are 2-tank with a swap on a stacking debuff; Elder Tangleclaw and Well of Sorrow can be solo-tanked.",
+    "Umbrinoth (end boss) needs stuns/silences on cooldown - Holy Wrath, War Stomp, Arcane Bomb, sappers/dynamite - plus Fire Resistance Aura and Juju Ember.",
   ],
   bosses: {
     chillhowl: { name:'Chillhowl', source:'notes',
       todo:[
-        "Tank fight with a swap: Bitter Cold stacks on the tank from the boss's melee and raises Rime Slam (frost) damage 2% per stack. Swap tanks at ~15-20 stacks; save tank cooldowns for the high stacks late in the fight.",
-        "Snowlder Toss - a high frost-damage 'snowball' on a target; ranged stay as FAR from the boss as possible for time to sidestep it (healers, don't stand on the ranged so dodges don't overlap).",
-        "Stalagmite Upheaval - an icicle under players hitting everything within 5 yds; stay spread, melee and ranged alike.",
-        "Frigid Squall - a 10s channel pulling the whole raid toward the boss; as it channels, run AWAY so you're clear when it ends - the follow-up Furious Smash slam and the Snowdrift ice patch land right on the boss.",
+        "One 51-second loop. Tank-swap on Bitter Cold: every melee hit adds a stack and makes the next Rime Slam (~2,200 frost, every 10s) 2% stronger - the stacks never fall off. Swap around 10 stacks (~1 min in); with one tank, save a big cooldown for 15+ stacks.",
+        "Stay 5 yards apart: Stalagmite Upheaval (from 0:12, every 10s, ~1,300) and Snowlder Toss (from 0:16, ~every 25s, ~3,500) each splash everyone within 5 yds. If he turns to you for the Toss, move ~6 yds.",
+        "Frigid Squall (0:40, 1:30, 2:20): a 10s channel pulling the whole raid in while Blizzard ticks raid-wide - RUN against the pull (tanks included). It ends in Furious Smash (~2,500 within 20 yds) and leaves a Snowdrift ice patch where he stood.",
+        "After each Squall the tank drags him 30-50 yds onto clean ground and the raid re-forms; rotate the same way round the room every time so old Snowdrifts stay behind you.",
       ],
-      position:"Boss tanked in place; ranged far out and spread; melee spread for Stalagmite Upheaval; everyone runs out from the boss on Frigid Squall." },
+      position:"Boss faced away, melee in a half-circle behind, ranged/healers spread behind them, everyone 5 yds apart; the whole raid rotates the same way after each Squall." },
     khalith: { name:'Khalith the Dreadspinner', source:'notes',
       todo:[
-        "TWO bosses - Khalith the Dreadspinner and Broodweaver Arrax - that must die at roughly the same time. Arrax has ~200k more HP, so focus Arrax and CLEAVE Khalith; swap mostly onto Khalith only if it falls behind.",
-        "Keep Khalith SLOWED at all times (Warrior Hamstring / Shaman Frost Shock). Khalith Fixates a random player for 20s and chases them ignoring threat - slowing it stops fixate targets being caught and lets you kite Khalith around Arrax for cleave.",
-        "If Khalith catches its fixate target it webs them in Coiled Gallows - the raid breaks the web to free them.",
-        "Arrax casts Ruinous Blight (AoE poison volley + a Nature DoT) - dispel it - and Dreadful Pierce (heavy physical) on the tank. Heal the tank immediately after each; they can land back-to-back.",
+        "TWO bosses - Broodweaver Arrax (more HP, tanked in place, melee on her) and Khalith, who fixates one player every 21s and chases for 20s ignoring threat. If one dies first the other enrages ~10s later = wipe, so kill both within a few seconds; most DPS on Arrax, cleave Khalith whenever she's kited through.",
+        "If you get fixated, kite Khalith through Arrax and the melee for cleave. Keep her SLOWED at all times (Hamstring / Crippling Poison / Frost Shock / Wing Clip - assign one player); slowed, she can't catch her target.",
+        "If she catches you, Coiled Gallows webs you - nearby players break the web at once, then go back to Arrax.",
+        "Tank: Dreadful Pierce (~every 15s, 2s cast, ~2,200 physical) - shield or cooldown each. Dispel Ruinous Blight (~every 25s, ~1,700 nature + poison) fast; it's over half the raid's damage and can line up with a Pierce.",
       ],
-      position:"DPS stack around Arrax so Khalith stays in cleave range; fixated players kite Khalith through or tightly around Arrax." },
+      position:"Arrax tanked in place with melee on her; ranged/healers 25-35 yds south; fixated players kite Khalith through Arrax and the melee." },
     amethrax: { name:'Amethrax', source:'notes',
       todo:[
-        "2 tanks. Park Amethrax at the edge with its back to a wall; the raid stays BEHIND it and never moves in front.",
-        "Crystal Breaker - a frontal cone (heavy physical + knockback) applying Jagged Wounds (+50% Crystal Breaker damage per stack). Tank-swap so no tank eats stacked hits, and keep the off-tank out of the cone. He casts 2-3 in a row - use a cooldown if a tank must take a second hit with the debuff up.",
-        "Geode Pulse - room crystals explode for raid-wide Arcane plus a short DoT (twice at the start of each cycle).",
-        "Amethyst Attunement / Amethyst Expulsion - each spawns a PERMANENT large crystal that damages nearby players. The tank repositions the boss after each and the raid moves clear. It's a space check: drop every crystal close together so you don't run out of room before he dies.",
+        "61-second loop, 2 tanks (one paladin can solo with enough DPS). Main tank's back to the wall, everyone else behind him, ranged/healers 25-40 yds back.",
+        "Geode Pulse hits the raid (~900 Arcane + a DoT) at 0:06 and 0:18 - about half the raid's damage, the healing check.",
+        "Crystal Breaker at 0:40, 0:50 and 1:00 - a frontal tank buster (~3,900 + knockback) that makes the next one hit harder. Taunt-swap after each (A, B, A), off-tank out of the cone, melee always behind; shield the tank before each.",
+        "Amethyst Attunement (0:30) and Expulsion (1:01) each drop a PERMANENT crystal (~500 Arcane/s nearby). The tank walks him ~25-40 yds along the wall the SAME direction each time and the raid follows; crystals never despawn (soft enrage), so never stand near an old one.",
       ],
-      position:"Boss at a wall edge, faced away; raid behind it; tanks drop each permanent crystal next to the last to save room." },
+      position:"Boss's back to the wall, faced away; raid behind him; tank walks him along the wall away from each crystal, the same direction every loop." },
     tangleclaw: { name:'Elder Tangleclaw', source:'notes',
       todo:[
-        "Can be solo-tanked - the second tank can run a DPS off-spec for extra totem damage.",
-        "Ranged spread so Chain Lightning (bounces to up to 5 targets) doesn't chain the raid.",
-        "Summon Totem drops 2 totems at a time - kill the RIGHT one fast. Priority: Fire Totem (ramping Fire Nova AoE) first; then Wind Totem (stacks the boss's attack speed - dangerous for the tank) or Water Totem (bubbles/incapacitates a random player); Earth Totem (spawns Raging Rumbler adds) last.",
-        "At 30% Totemic Resurgence summons a totem of every element not already up AND fully heals active totems. Clear the current totem set before pushing 30%, and don't cleave/AoE a ramped Fire Totem into that heal. With all four up it's usually safest to kill Fire > Water > Wind > Earth.",
-        "Tanks save damage-reduction cooldowns for <30% and for high Wind Totem stacks.",
+        "One-tank fight: the tank holds him, everyone else kills totems in priority order. Spread 5 yds for Chain Lightning (from 0:06, ~every 14.5s, ~1,700, jumps to 5).",
+        "Every ~45s (from 0:15) he summons 2 totems; only single-target damage hurts them (cleave/AoE do nothing). Kill order: Fire > Water > Wind > Earth.",
+        "Fire Totem pulses Flame Nova raid-wide, +20% per pulse - kill it FIRST. Water Totem bubbles a player (can't act, ~500/1.5s); the bubble stays after the totem dies, so break it too (a BoP frees them instantly).",
+        "Wind Totem stacks +10% attack speed on the tank (tank cooldowns while up). Earth Totem spawns Raging Rumblers; killing the totem despawns them, so the tank just holds them.",
+        "At 30% Totemic Resurgence re-summons every missing totem AND heals any still up to full. Don't waste damage just before 30% - push him past it, then kill all four in order with cooldowns.",
       ],
-      position:"Boss tanked centrally; ranged spread for Chain Lightning; raid collapses on the priority totem of each set." },
+      position:"Boss central; melee stack on him; ranged/healers spread 5 yds behind; the raid collapses on the priority totem of each set." },
     wellofsorrow: { name:'Well of Sorrow', source:'notes',
       todo:[
-        "The Watchers rep gate. Mostly a DPS/enrage check - 4-minute enrage, ~1.22M HP, few mechanics.",
-        "Power Overwhelming - ~10s in and roughly every 30s, debuffs 3 random players: spell costs drop to 0 and +3% haste per stack, but it deals ramping self-damage and gains a stack every 3s. Use it to PUMP, then clear it at high stacks (20+).",
-        "Clear Power Overwhelming by stepping into a poison pool - these drop where a Corrupted Tear dies (3 Tears summoned every ~30-40s). Stepping in removes the pool too.",
-        "Do NOT kill all 3 Corrupted Tears on top of each other - spread the kills so one player doesn't clear several pools at once.",
-        "Minor extras: Merciless Flood (raid-wide frost) and Hydraulic Press (frost on the current target, 15yd).",
+        "The Watchers rep gate. One tank, 5-minute enrage; the fight is all about one buff, Power Overwhelming. Everyone 5 yds apart; melee don't drift behind the well or the pillars (line of sight).",
+        "Power Overwhelming hits 3 players every 30s (from 0:11): free abilities + haste, but +1 stack/3s and each stack pulses Frost on you and anyone near - carriers spread out. It's ~half the raid's damage: pump, then clear around 18 stacks (sooner if healers can't keep up). Below 20%, warriors keep it (free Execute).",
+        "Clear it by stepping into a green fel puddle left where a Corrupted Tear dies (3 Tears every 40s from 0:30, tank grabs all three). One carrier per puddle; two puddles touching despawn together, so kill the Tears APART.",
+        "Raid/tank damage: Merciless Flood (~every 28s, ~1,300 frost raid-wide) and Hydraulic Press (~every 18s, ~2,700 frost on the tank). Keep everyone topped and Power carriers away from the tank.",
       ],
-      position:"Spread so Corrupted Tears die apart and their poison pools are spread out for Power Overwhelming players to use one at a time." },
-    ravus: { name:'Ravus and Darlissa', source:'draft',
-      todo:["Locked behind The Watchers reputation. No public strategy or loot is out yet - tactics will be added once the Progress guide is published."] },
-    songwood: { name:"Del'lynar Songwood", source:'draft',
-      todo:["Locked behind The Watchers reputation. No public strategy or loot is out yet - tactics will be added once the Progress guide is published."] },
-    sonya: { name:'Sonya Darkhallow', source:'draft',
-      todo:["Locked behind The Watchers reputation. No public strategy or loot is out yet - tactics will be added once the Progress guide is published."] },
+      position:"Boss in the open; melee spread loosely round the well, ranged/healers 20-35 yds west, everyone 5 yds apart; Tears tanked and killed apart so puddles stay separate." },
+    ravus: { name:'Ravus and Darlissa', source:'notes',
+      todo:[
+        "Two demons sharing ONE health bar - they die together. One tank takes Ravus to one raised platform, the other takes Darlissa to the opposite one; split damage (physical on one boss, casters on the other). Healers stand in the middle, out of both novas, in range of both tanks.",
+        "Keep the bosses 40+ yds apart ALL fight: within ~15 yds they both go Love Crazed (+300 per hit, +50% attack speed). They start ~20 yds apart, so pull them apart on the pull.",
+        "Ravish hits each tank (~every 13s, 2s, ~2,500) - keep both tanks topped. Passion Nova (~every 20s, ~950 within 30 yds) only hits that boss's own group; being near both means both novas.",
+        "Out With a Bang (from 0:15, every 30s) marks a player - run out of the group and drop the shadow pool at the room edge, stacking it on an old pool (overlap does no extra damage).",
+        "Primal Attraction (from 0:25, every 40s) charms the FARTHEST player (usually someone in the other group), heals them to 2.5x health and walks them to the boss - Heartbreak kills them within 15 yds. BREAK the charm by dealing ~7,500 (drop them below half of that inflated health). No DoTs (they tick after the charm); slows/roots/stuns/Poly/Fear/Trap/Blind/Repentance buy time but damage breaks the CC. Save tank cooldowns for a charmed healer.",
+      ],
+      position:"Bosses on opposite platforms 40+ yds apart, faced away; healers in the middle; marked players drop pools at the edge; charmed players burned down fast." },
+    songwood: { name:"Del'lynar Songwood", source:'notes',
+      todo:[
+        "A mage with 4 Arcane Images that can't be hurt. Stack close around him - melee on one side, ranged/healers on the other, 3+ on each side, ranged just a few yds out so a tank can run straight through them. You only need to get him to 9%.",
+        "Arcane Orb: two per wall-phase (~21s apart, first ~0:23), a 3.5s cast at the tank. The Orb has 4 charges - each player it passes strips one and takes ~900, then it bursts on the tank once per charge left (3 bodies in the way ≈ ~1,300; nobody ≈ 4x). When it casts, the tank runs ~20 yds straight through one group (tank 1 through melee, tank 2 through ranged); 3 in the way is enough.",
+        "The Orb leaves Arcane Vulnerability (30s), so the other tank taunts after every Orb and the next Orb goes through the OTHER group.",
+        "Arcane Images (~every 22s) teleport onto players, then channel Arcane Cascade (a blast/2s within 8 yds for ~20s) - move 8 yds off any image that lands on you and stay out. Runic Tempest hits one player + 5 yds (~400) a few seconds after an Orb - it only hits once, so stay put.",
+        "Inexorable Advance (~0:47, ~every 67s): he teleports to one wall and sweeps a wall of images across the room (3 steps, ~3,100 each + pools) that always stops ONE line short of the far wall - run to the far wall and wait, then pick him up where it stops.",
+      ],
+      position:"Stack tight on Del'lynar, melee one side and ranged/healers the other; tanks run each Orb out through alternating groups; the whole raid runs to the far wall on Inexorable Advance." },
+    sonya: { name:'Sonya Darkhallow', source:'notes',
+      todo:[
+        "Three phases. Tank her with her BACK to a wall (her kick knocks the tank back); melee beside her, healers and most ranged in melee range, only two ranged out 13+ yds.",
+        "Shadow Strike (from 0:16, ~every 20s): kicks the tank, then ~2,000 + 1,200/2s and -95% armor - the other tank taunts after each. It's Shadow damage: Shadow Resistance Aura + Shadow Protection help, and a Grounding Totem eats it entirely (drop one before each kick and skip the swap).",
+        "Fan of Knives (~every 30s): she blinks to a non-melee player and hits ~1,800 + a bleed - with only two ranged out it always catches one of them. Heal the bleed.",
+        "Enveloping Shadows at 75/50/25%: the screen goes black - everyone stacks on the tank, just off the wall (~140/s for 22s raid-wide, healer cooldowns). While hidden, purple traps grid the floor and she casts Shadow Barrage 3x (6s apart, ~3,500 within 10 yds + knockback) - move out together ~10 yds around the traps, then re-stack beside the void zone she leaves so all three land in one clump.",
+        "Mark of the Raven (from 1:30, every 25s): a beam chases a player 10s (~1,700/s) - run it away from the raid, but know where the raid will stack. Avatar of Vengeance (at 25%, after the last Shadows): she summons a copy and takes 99% less damage while it lives - burn the Avatar (save a stun for right after its tank taunts), then she's stunned 10s at +15% damage - burn her.",
+      ],
+      position:"Sonya's back to a wall, melee beside her, two ranged out 13+ yds; in the dark everyone stacks on the tank and shifts together around the traps; the Avatar is tanked at the wall and killed first." },
+    umbrinoth: { name:'Umbrinoth', source:'notes',
+      todo:[
+        "End boss, pit lord, ~8.5-minute berserk. Tank him facing the NORTH wall under the imp portal (dragged to the middle at 65%); everyone else behind and beside him 5 yds apart, healers/ranged at the back. Portals are fixed: imps north, Felguard east, Felhunters west.",
+        "Infernal Slash (~every 20s): a thin cone across the whole room dealing ~10,000 Fire SPLIT between everyone hit (Fire Resistance doesn't help) - just before each Slash the tank turns him to FACE the raid so 10+ players share it (never fewer than 5), then turns him back. Rain of Chaos (~every 30s): ~5,600/player raid-wide and unavoidable - bring Fire Resistance Aura + Juju Ember and heal through it.",
+        "Marks of the Legion (~every 40s): Mark of Doom (a curse, often on the tank) - DECURSE at once (removal ~2,400 in 5 yds; left 10s it deals ~22,000 and kills). Mark of Chaos (magic) - run OUT first, then dispel; it drops an Infernal where you stand, so lay them in a clockwise line round the walls. While a Chaos mark is out the tank also leaves a fire trail, so the tank snakes a zig-zag in melee range to keep patches on clean floor.",
+        "80% imps: 12 Fel Imps on the tank. A near-dead imp blinks and explodes (~3,000 in 10 yds), but a stunned/silenced imp can't - AoE all 12 down evenly, then near 10% HP Holy Wrath-stun them all, Arcane Bomb/silence, and blow every AoE (sappers, dynamite) at once, between Slashes and not during Rain of Chaos.",
+        "60% Felguard (east): never tank it (~12,000/hit, self-heals) - one ranged kites it ~20 yds back through the melee to be stunned and killed. 40% Felhunters (west): 4 link-heal him (~5,500/s total) - stun all four the instant the links show (Holy Wrath/War Stomp/grenade), then tank them with AoE threat and don't attack them.",
+        "20%: all portals open, +15% attack speed. Stun the new Felhunter links, the tank grabs imps + hunters, the kiter takes the new Felguard. At ~14% Cave In stuns the raid for 2s after a 4s cast - stun the Felguard DURING Cave In so the kiter isn't caught, then heal through and burn.",
+      ],
+      position:"Faced into the north wall under the imp portal, dragged to the middle at 65%; raid behind him 5 yds apart; the tank turns him onto the raid for each Slash; Chaos marks dropped in a clockwise Infernal line; Felguard and extra imps kited through the melee." },
   },
 };
 
 // ============================================================
 // HYJAL SUMMIT (WoW Forever, 20-man) - raid strategy cheat sheet.
-// Separate from TBC Mount Hyjal (HYJAL_STRATEGY). Tactics from the Progress raid team (mobalytics.gg).
+// Separate from TBC Mount Hyjal (HYJAL_STRATEGY). Tactics distilled from the narrated 3D guides at wowfguides.com.
 // ============================================================
 const HYJALSUMMIT_STRATEGY = {
-  overview: "Hyjal Summit - the 20-man WoW Forever raid: 13 bosses across several wings (Hyjal Summit, Verdant Labyrinth, Undergrove, Southern Peaks, The Rootspire, Pinnacle of the Dream). After Bandalar the three middle wings open in parallel; Council of Thorns and The Wild King are the hardest. Boss tactics adapted from the Progress raid team (mobalytics.gg).",
+  overview: "Hyjal Summit - the 20-man WoW Forever raid: 13 bosses across several wings (Entrance, Verdant Labyrinth, Undergrove, Southern Peaks, The Rootspire, Pinnacle of the Dream). After Bandalar the three middle wings open in parallel; the Council of Thorns and the Wild King are the hardest. Tactics distilled from the narrated 3D guides at wowfguides.com.",
   tips: [
-    "20-man. Bandalar opens the raid, then Verdant Labyrinth, Undergrove and Southern Peaks can be cleared in any order; The Rootspire and the Wild King come last.",
-    "Bring strong magic dispels and decurses - nearly every fight leans on them (Entangling Roots, Fel Kindling, Ruination, Tortured Mind, Prismatic Affliction, Moonfire).",
-    "Shaman utility is big: Tremor Totem (Wild King fear) and Grounding Totem (Wild King Chain Lightning), plus hunter Tranquilizing Shot for Council of Thorns and Elder Minderel.",
+    "20-man. Bandalar opens the raid; Verdant Labyrinth, Undergrove and Southern Peaks can then be cleared in any order; the Rootspire and the Wild King come last.",
+    "Bring strong magic dispels, decurses and poison/disease cleansing - nearly every fight leans on them (Roots, Mycosis, Fel Kindling, Ruination, Tortured Mind, Prismatic Affliction, Moonfire).",
+    "Shaman utility is big: Tremor Totem (Wild King / Dread Raven fear) and Grounding Totem (Chain Lightning on the Wild King and Nythus), plus a warlock to tank Lady Starsong and hunters to kite on Council and Minderel.",
     "Several fights are tight numbers/healing checks (Sylvestris, Tracker Stillwind, Kathris) - keep uptime high and consider healer respecs.",
   ],
   bosses: {
     bandalar: { name:'Bandalar, Summit Guardian', source:'notes',
       todo:[
-        "Tank faces Bandalar away for Wild Slash (frontal nature cone); off-tank parks Treants (Force of Nature) under the boss for AoE.",
-        "Magic-dispel Entangling Roots off the 5 rooted players fast - Heaven's Wrath (3 marked, detonate in 10yd) always follows the roots.",
-        "If Heaven's Wrath marks you, run out within 6s and away from the other marked players.",
+        "A one-minute loop. The tank holds him at the wall facing AWAY (Wild Slash ~every 20s, ~4,000 frontal - ONLY the tank stands in front); everyone else stacks tight behind him.",
+        "Thorns Aura all fight: every melee hit reflects ~70 Nature - it's the most damage in the fight and it all lands on melee, so healers keep group heals on the melee stack.",
+        "Force of Nature (0:20, 10s): 7 Treants grow one at a time in the stack - the off-tank picks them up and the raid cleaves them down; stay stacked so they walk into the cleave.",
+        "Entangling Roots (~0:49) holds 5 players for 9s - harmless alone, but ~3s later Heaven's Wrath marks 3 (explode in 6s, ~2,200 within 10 yds; two blasts can kill). Marked players run 10 yds from everyone and each other; a rooted + marked player can't run, so healers DISPEL the rooted marked players first.",
       ],
-      position:"Stack tight behind the boss (melee/healers in, ranged slightly out); marked players run out, treants dropped under the boss." },
+      position:"Tank faces him away at the wall; raid stacked tight behind (melee/healers in, ranged slightly out); marked players run 10 yds out; off-tank cleaves the Treants." },
     ancientofdecay: { name:'Ancient of Decay', source:'notes',
       todo:[
-        "Mycosis on 3 players: run LEFT (counter-clockwise) out of the raid; ONLY the assigned dispeller clears it, once you're clear. Never random-dispel (each bad dispel stacks Spore-Scarred +20% nature taken).",
-        "Avoid existing red mushroom patches (stepping on one re-applies Mycosis).",
-        "On Putrefaction (8s of growing bombs), move the whole raid clockwise a few steps at a time.",
-        "Tank faces the boss at the wall and swaps at 2 stacks of Rotting Breath.",
+        "Tank him at the EDGE (never the middle) facing away; swap on every Rotting Breath (~every 18s frontal, -25% healing per stack). Putrid Strike (~every 13s, ~3,300) hits the main tank - keep topped.",
+        "Mycosis (~every 12s) diseases 3 players; cleansing it leaves a hidden orange mushroom patch that re-applies Mycosis to anyone who walks on it, all fight. Carriers walk out behind the boss - clear of old patches and where he moves next - and ONLY the assigned dispeller cleans them there (Cure Disease/Cleanse). Each dispel gives Spore-Scarred (+20% Nature taken per stack).",
+        "NEVER use Disease Cleansing Totem or Abolish Disease - you need full control of when Mycosis is dispelled.",
+        "Putrefaction (~0:29, every 51s, 8s channel): mushrooms grow under everyone and burst ~5s later (~2,000) - the whole raid walks CLOCKWISE along the edge until clear, then spreads a little so the next carriers have clean ground. Each cast the raid moves on clockwise and the tank brings him along the edge, patches behind, clean ground ahead.",
       ],
-      position:"Raid stacked in a line behind the boss; Mycosis peels left; whole raid rotates clockwise on Putrefaction." },
+      position:"Boss at the edge faced away, raid stacked in a line behind; Mycosis carriers peel out behind him round the old patches; the whole raid rotates clockwise on Putrefaction." },
     timelostbattalion: { name:'Time-Lost Battalion', source:'notes',
       todo:[
-        "3 bosses rotate: a new one wakes at 50% HP of the current, which leaves at 35%. Kill the weak adds that spawn throughout.",
-        "Off-tank must instantly grab each boss as it wakes - Basaltus is fast and one-shots healers. Run SIDEWAYS on his Boulder Toss (can one-shot).",
-        "Taunt-swap Astraea before Phasic Rend hits 2 stacks; burst her Prismatic Aegis shield down fast.",
-        "Magic-dispel Fel Kindling; if you get Arcane Bloom, run out before it drops an arcane pool. Stay spread for Vaelorian's Metamorphosis.",
+        "Three bosses take turns (Vaelorian, Basaltus, Astraea) then come back. Two tanks; all three tanked at the same spot just inside the west gap (where the Archers/Huntress stop), faced away, melee behind, ranged/healers ~25 yds east. A new boss joins when the current hits ~45% - the free tank grabs it at once (before it reaches the raid); keep hitting the old one ~12s more until it leaves (it returns later with the HP it had).",
+        "Vaelorian: Chaos Brand burns his tank 8s leaving Fel Fire where that tank walks - SWAP (other tank taunts) and the branded tank lays the fire in a line to the north. Magic-dispel Fel Kindling (5 players). Metamorphosis (~0:35) splashes nearby - spread loosely.",
+        "Two Archers + a Huntress arrive ~0:20 through the west gap: the Archers stop by the boss and shoot (melee kill them first without leaving the boss); the off-tank holds the Huntress (Glaive bounces to 5).",
+        "Basaltus: decurse Curse of the Mountain; top everyone before Avalanche Wave (4s cast, ~650 then ~950). Boulder Toss rolls straight out the way he FACES (~1,900) - step through him as he throws, or stand far and spread; never line up behind each other.",
+        "Astraea: dispel Arcane Bloom at once (left on: ~3,000 + a ground bloom); break Prismatic Aegis (60,000 shield, ~2,200/2s until broken - stay a few yds apart and all DPS it). Kill her Dryad/Archer/Sapling and cure the Dryad's poison. On the second lap each boss returns only when the one before dies, so finish each.",
       ],
-      position:"Spread out; don't stand on boss spawn spots; dodge Boulder Toss and charges." },
+      position:"All three tanked where the Archers stop (just inside the west gap), faced away; melee behind, ranged/healers 25 yds east, spread loosely; watch which way Basaltus faces for Boulder Toss." },
     sylvestris: { name:'Sylvestris Dusksong & Stormwraith', source:'notes',
       todo:[
-        "P1 (100-75%) Sylvestris: spread ~10yd for Ricochet, dodge Rain of Arrows. P2 (75-60%) Stormwraith: DISPEL Ruination instantly (one expiry = instant death). P3 (60-0%) both, tanked apart, damage ramps.",
-        "Most abilities only hit ranged - melee just keep uptime (mind Lightning Aura in P3).",
+        "Shared health, three parts. P1 (to 80%) Sylvestris: both tanks in front, turn her away; melee behind, ranged/healers 10 yds apart ~25 yds back. Ricochet (every 11s) jumps between players within 10 yds (~850 - 10 yds apart stops it after one or two). Charged Shot (every 17s, ~9,300 + knockback on the tank) - the other tank taunts at once. Rain of Arrows (~every 20s, ~2,000/s) - step out.",
+        "At 80% she takes 99% less damage - STOP hitting her; Stormwraith lands, the same tank turns him away. P2 (to 60%): Rupture bleeds his tank; Storm Leap (~every 16s, ~2,000 + slow in 10 yds - spacing catches one); DECURSE Ruination (every 32-34s on 5; after 15s ~10,000 Shadow = death).",
+        "From 80% Rain of Arrows also targets melee, so ranged AND healers stay 10 yds apart the whole fight.",
+        "P3 (60-0%): she rides him, both active, one tank each. Lightning Aura ~190/2.5s within 10 yds. Shared HP and she sits on his back, so cleaves/DoTs/Sunder on Stormwraith hit her too; after each Storm Leap she shoots players near the landing - heal them and stay spread.",
       ],
-      position:"Even ~10yd spread held through all phases; in P3 the two bosses are tanked apart." },
+      position:"Both tanks turn each boss away from the raid; ranged/healers hold a 10-yd spread the whole fight; leave her at 80% for Stormwraith; in P3 tank the two apart and keep damage on Stormwraith." },
     gloomlurker: { name:'Old Gloomlurker', source:'notes',
       todo:[
-        "Visibility ~24yd. One tank on the boss, one on the Foglurker (never attack the Foglurker). Keep the boss 30+ yd from any Horror.",
-        "Every ~40-45s Beseech the Mists spawns a stationary Mist-Forgotten Horror doing raid AoE - spread around the boss to find it and burst it fast.",
+        "Visibility ~24 yds. The main tank holds the boss against a wall/mountainside facing away; everyone else stacks CLOSE behind (mist hides anything not close, and nothing here punishes stacking).",
+        "An off-tank picks up the Foglurker early and tanks it all fight (NEVER attack it) - that off-tank also hunts the Horrors, dragging the Foglurker along.",
+        "Gruesome Wail (from 0:18, every 18s, ~1,000 within 30 yds = whole raid) - top between wails. Mournful Blow (from 0:35, every 35s) knocks the tank back; a wall at his back keeps him near (no taunt needed - it doesn't wipe threat for now).",
+        "Beseech the Mists (0:33, every 44s) calls a stationary Mist-Forgotten Horror at a random spot (Writhing Agony hits the raid every 3s while it lives) - the off-tank finds and marks it, all DPS switch. Two healers stay on the main tank (a Horror can spawn out of his range); if one spawns within 30 yds of the boss, Renewing Fog heals it ~5,600/s, so the tank drags him out of range.",
       ],
-      position:"Boss held still; Foglurker tanked far away; ranged spread 360 degrees to spot Horrors." },
+      position:"Boss held on a wall faced away, raid stacked close behind; Foglurker tanked far away and ignored; two healers stay on the main tank while everyone else collapses on each marked Horror." },
     gharalis: { name:'Gharalis the Abyssal', source:'notes',
       todo:[
-        "Collect 3 Pearls of Elune from the water to activate the boss. Tank-swap on Vicious Bite bleed.",
-        "If you get Reeking Miasma, dip into the water to clear it. Heavy raid AoE from Boiling Scream + Rotting Spit acid pools (don't drop them in the center).",
-        "At 0% a ghost (Kathris) appears for 30s - burn her below 40% or Gharalis reanimates with +20% damage taken. Save DPS cooldowns for the ghost.",
+        "A drowned beast with the ghost Kathris inside: beat the body, then burn the ghost. Two tanks take turns; tank him along the WATER'S EDGE (not the middle) facing along the edge so he never turns to the raid. Melee spread behind near the water; ranged/healers spread on his inland side.",
+        "Rotting Spit (0:11, ~every 18s) drops an acid pool on a group - stay spread so it catches one; if acid builds up, move him along the water. Boiling Scream (0:14, every 20-35s, ~600 then ~100/2s for 30s, raid-wide and unavoidable) - healers keep the raid topped.",
+        "Reeking Miasma (0:15 on 3): a slow that also hits nearby - walk into the water to wash it off, but each Boiling Scream boils the water (~2,000/0.5s), so get out before the next Scream. If the tank gets it, the other tank taunts so they can wash. Vicious Bite (0:20, ~every 20s) is a heavy bleed on the tank - swap each bleed, keep a healer on the bleeding tank.",
+        "Below 10% the tank brings him to the MIDDLE: at 0% Kathris always appears there - the tank grabs her at once. She only melees the tank but kills whoever she reaches, so everyone swaps to her. Burn her to 40% in her first window (Piercing Wail stuns 8s and she flees = the kill); otherwise Unstable Possession puts her back (boss at full HP, +20% damage taken) - drag him to the water and repeat.",
       ],
-      position:"Boss at the platform edge; melee loosely stacked behind, ranged spread, center kept clear." },
+      position:"Boss along the water's edge faced along it; melee spread behind near the water, ranged/healers on the inland side; at <10% bring him to the middle and burn Kathris to 40%." },
     kathris: { name:'Kathris the Haunted', source:'notes',
       todo:[
-        "INTERRUPT Shriek every cast (2+ assigned) and DECURSE Tortured Mind on 7 - failing either usually wipes the raid.",
-        "Tank-swap after each Shrouding Bolt. Soul Tether at 30/20/10% HP - control timing by holding DPS.",
-        "Soul Rip players go to 3 pre-set sectors, drop Phantasms close but not stacked (Fractured Soul), then CC/kill them before they reach the boss (Paladin Holy Wrath is ideal). Melee go max range during the channel (Aura of Fear).",
+        "Kathris starts at 40% and rips souls at 30/20/10%. One tank holds her in the middle of the cave all fight; melee on her back at MAX melee range; ranged/healers behind her toward the arch. Two KICK teams for Shriek (0:07, ~every 20s; a hit = ~3,000 raid-wide + 6s lockout).",
+        "Shrouding Bolt (0:06, every 23s+) hits the tank + 2 near; the next on that tank is doubled but wears off, so one tank takes them all - melee stay off the tank. Haunt (~0:22, ~once/min, ~600/s for 5s raid-wide) - healer cooldown each. Tortured Mind (0:16) curses 5; left 12s it mind-controls - decurse fast.",
+        "Soul Tether at 30/20/10%: she fears inside a small ring (melee without Soul Rip stay at max melee just outside). Soul Rip hits 5 at 30%, 8 at 20%, 10 at 10% - run out behind the raid past the stone ring, near but not on each other (burst ~30% health + a void pool). Each wave goes to a NEW spot: right, then middle, then left.",
+        "Fragmented Souls float to her - kill front-to-back (closest first); stuns hold them (slows/roots don't), Holy Wrath stuns the pack (paladins take turns). Any soul reaching her erupts; when the tether ends (~30s) every live soul erupts (Malady ~550/s - a few wipe). At 10% either kill all 10 souls or burn her before the tether ends (each ripped soul adds +2% her damage).",
       ],
-      position:"Boss pulled into a sector before each Tether; Soul Rip players use the 3 sectors; melee back off during the channel." },
+      position:"Tank her in the middle, melee at max melee range, ranged/healers behind toward the arch; Soul Rip waves go right/middle/left; souls stunned and killed closest-first." },
     anara: { name:'Anara Chillwind', source:'notes',
       todo:[
-        "Tank moves OUT the instant Lunar/Umbral Fire casts; off-tank taunts; a dedicated dispeller clears the Fire once the tank is clear (20yd explosion).",
-        "Dispel your Mark while moving in the set direction (Lunar = clockwise/left); after Starfall the whole raid rotates counter-clockwise/right. Get out of Black Holes instantly.",
-        "Pre-top and use defensives for Lunar Cascade and Singularity (phase transitions + overlapping marks).",
+        "A moon cycle (Lunar, Umbral, Singularity, repeat). Two tanks; everyone stays close around her and the whole raid moves CLOCKWISE round the platform so what she leaves stays behind.",
+        "Marks (Lunar 0:14/36/60, Umbral 1:24/55, on 3, ~700-1,200/s): go to the EDGE near each other but NOT stacked; assigned dispellers clear them only once there. Each leaves a Collapsing Star / Black Hole - never stand on one, and spread Black Holes in a line (a clump holds you in place).",
+        "Fire on the tank (Lunar 0:10/0:42, Umbral 1:33/2:05): it vents ~1,200-2,200 into the raid every 4s and bursts ~2,400 when dispelled - the tank walks clear, off-tank taunts, and the tank is dispelled out there within ~4s.",
+        "Starfall (0:21/40/58): as the cast ends a star locks onto each player's spot (~2,500, 3s) - everyone moves a few yds the SAME way (clockwise) as it ends. Lunar Cascade (~1:03): she jumps to the middle and knocks everyone back 3x - stack on the side where you'll fight Umbral. Singularity (~2:20): a 15s pull in the middle hits the raid hard (healer cooldowns) - tank her away and stay clear.",
       ],
-      position:"Boss on the inner-circle edge facing in; raid stacked behind in a line, rotating on cue, staying in dispel range." },
+      position:"Stay close and rotate clockwise round the platform; marks dispelled at the edge near but not on each other; tank Fire walked out and dispelled fast; Singularity tanked away from the raid." },
     minderel: { name:'Elder Minderel', source:'notes',
       todo:[
-        "P1: kill the two Huntresses (30yd apart so they don't buff each other; swap off at 50% on Lunar Rage). Kite the Druid of the Claw; kill Druids of the Talon and Sentinels.",
-        "Heal Ala'ro to 100% to start P2 - but only once both Huntresses are dead (you control the timing).",
-        "P2: dodge Cyclone, taunt the Elder on Faerie Fire, decurse Prismatic Affliction, heal Moonfire.",
+        "P1: two tanks, one on each Huntress a little apart; melee start on Sylandris; ranged/healers 15-20 yds north; HEAL Ala'ro (the friendly bear) the whole time. Kill Sylandris then Aelandra (Glaives bounce - don't stack; Lucent Beam hits ~900 then the ground bursts ~1,600 - step off, don't stand by a hit player).",
+        "Each Huntress casts Lunar Rage at half health (5s cast, keeps hitting nearby) - bring Sylandris to half, switch to Aelandra as she casts, then back to finish Sylandris.",
+        "Adds: Sentinels (from 0:24) from the east - main tank gathers, melee cleave (loose they go for healers). Druids of the Talon (from 0:37, every 30s) on the north-west/north-east icebergs debilitate Ala'ro - ranged DoT/kill both (melee help via a Draught of Water Walking). Druid of the Claw (from 1:07, every min) goes Berserk and one-shots - a HUNTER kites it (Concussive Shot/Frost Trap), don't rely on stuns.",
+        "Heal Ala'ro to full to start P2: Crystallize freezes the Elder 10s every 45s (+25% Fire taken) - burn him then. Moonfire (7 players, heal the 12s burn); Cyclone (sidestep or 6s stun); Faerie Fire (swap tanks each cast); Prismatic Affliction (from 3:40: Bloom = cure poison, Enfeeble = decurse within 10s or ~3,700, Wither = 30% slow).",
       ],
-      position:"Huntresses split to either side of the Elder; Elder central in P2; ranged spread, kiter on the Druid of the Claw." },
+      position:"Huntresses split either side of the Elder, Elder central in P2; ranged/healers 15-20 yds north; a hunter kites every Druid of the Claw; burn the Elder while he's frozen." },
     stillwind: { name:'Tracker Stillwind', source:'notes',
       todo:[
-        "Stack the whole raid around the boss (off the current tank) to instantly sidestep Multi-shot (4s frontal). Tank must never slam the stack with Burning Blade.",
-        "Dodge Freezing Arrow traps (stun). On Howling Wind, run against the push or stand in a triggered Frost Trap's ice to cut the pushback.",
-        "Tank-swap on Pierce Armor; heavy healing fight; enrages ~15% so keep uptime up.",
+        "A ridge with a wind that can blow you off. Two tanks; the tank faces him away, melee behind (never in front), ranged 12-18 yds south-east a little apart with healers between; stay off the ridge edge.",
+        "Fire phases: Burning Blade hits the tank + everyone within 5 yds (~3,000), so melee stay behind and off the tank. Serrated Barb (0:16, 1:02, 1:23, 1:48) bleeds 5 (~2,100 then ~840/3s) - heal them. Multi-Shot (twice per fire half, from 0:11/0:32): a 4s cone (~850/s) aimed at a spot - step out sideways.",
+        "Frost phases (from 0:46): Chilling Blade stacks a frost wound on the tank; Pierce Armor (~1:02, -armor 15s) - other tank taunts (with no Pierce up, swap at 2 stacks). Freezing Arrow (0:55, every ~17s): traps arm after 3s - step off yours or a 6s freeze; they leave frost patches, so watch your step.",
+        "Howling Wind (1:00, 1:29) from a random side: a light push (walk into it), then ~7s later a heavy push that throws you off the ridge - before it, get close to the Wind with open ground behind you. Enrage ~15% (cooldowns); berserk ~4:30 - kill before then.",
       ],
-      position:"Raid stacked tightly around the boss near mid-arena; tank apart from the stack; everyone sidesteps frontals as a unit." },
+      position:"Tank faces him away at the ridge, melee behind him, ranged 12-18 yds south-east, healers between; stay off the edge; walk INTO the wind; step out of cones and off traps." },
     thornscouncil: { name:'Council of Thorns', source:'notes',
       todo:[
-        "4 bosses share one health pool; keep them 20+ yd apart (each has a 20yd aura).",
-        "INTERRUPT Maeve Whisperwind's Tranquility every cast (Prot Warrior + backup kickers).",
-        "Tank Baelin Ashleaf behind a pillar (blocks his LoS Empowering Roar); hunters use Tranquilizing Shot to remove his Tiger's Fury.",
-        "Dispel Lady Starsong's Moonfire away from the group (drops an arcane pool); kill Sendariel's treants; DPS the shared pool evenly.",
+        "Four druids share ONE health pool, each needing its own tank. Split the platform, groups 40+ yds apart. SOUTH: Elder Sendariel with a paladin tank, 2 healers + 2 hunters (or hunter + frost mage) spread away from the paladin. NORTH: two tanks hold Baelin + Mave side by side, the rest of the raid cleaves both. Lady Starsong's tank is a WARLOCK holding her from the north-east.",
+        "Sendariel: Force of Nature seeds (from 0:16, every 35s) pour Treants - the paladin drops Consecration and KITES them round the south alcove (Frost Trap/freeze); do NOT kill them (they pile up, more keep coming). Hurricane (0:33, every 49s, ~1,050/3s + slow) on the south group - walk out at once (north is out of range).",
+        "Starsong: within 20 yds her aura strips 75% Arcane/Nature resist - stay out; the warlock (Arcane-resist gear, Soul Link, Felhunter, MR potion) holds her ~25 yds out and dispels Moonfire off themselves (leaves a purple circle - step out). Mass Insect Swarm (0:46, every 46s, 5 players ~1,100/3s) - cure it.",
+        "Mave: INTERRUPT Tranquility EVERY cast (0:21, ~every 22s, 1.5s) - her tank + rogues/shamans; one that finishes heals all four ~350,000. Baelin: 70s loop - cat form, then bear form (Maul every 6s, ~4x his swings) where tank cooldowns go or he dies; as bear ends, Empowering Roar stacks +5% damage to all four + Treants (then he's stunned 10s).",
       ],
-      position:"Four bosses spread 20+ yd apart, Baelin behind a pillar; interrupters stationed on Maeve." },
+      position:"Sendariel south with the paladin, his group and every Treant; Baelin and Mave north cleaved by the raid; a warlock holds Starsong from the north-east; groups 40+ yds apart." },
     nythus: { name:'Nythus the Dreambound', source:'notes',
       todo:[
-        "FOCUS Crushing Brambles - roots on 6 with a 20s crush cast; kill or CC the roots (the tank can be brambled too).",
-        "Spread ranged for Emerald Lightning; tank-swap at 2 stacks of Breath of Decay (+60% nature taken).",
-        "At 100% mana, Unstable Dream knocks back and buffs everyone, then Nythus is stunned +100% damage taken for 10s - save cooldowns. (Currently buggy: mana regen stops after one phase; can cheese by stacking melee with 3-4 ranged out.)",
+        "Stationary boss; the fight ends at 10%. One tank stands ~25 yds south (huge hitbox); everyone else (healers + off-tank) stacks tight on his NORTH side ~20 yds out; only two ranged (hunters) stand far out on their own. Rootbound Agony hits the raid ~140/2s all fight.",
+        "Emerald Lightning (~every 16s, 2s) targets a farthest player and chains within 12 yds - the two far-out players stand 13 yds from anyone so it only hits them (~1,500); keep them healed.",
+        "Breath of Decay (every 18s, 3s, ~3,700 + 60% Nature taken 30s) on the tank - a second on the same tank is far worse, so SWAP EVERY Breath (the other tank runs south first, then taunts); nobody else in front.",
+        "Crushing Brambles (0:30, every 51s) roots 5 (tanks included; ~1,600/1.5s, Crushing Embrace kills after 25s) - stacked, they're all in one place, so everyone swaps to break them fast (ranged break a far-out player's at once).",
+        "Unstable Dream (~0:51, 5s): +15% haste + huge mana regen but +15% damage for 30s (healers refill mana), then Dreamless Waking (~1:26) stuns him 10s at DOUBLE damage - every cooldown and potion here. Then Breath/Lightning/Brambles to 10%.",
       ],
-      position:"Boss faced to one side; melee + healers stacked opposite; ranged spread for Lightning." },
+      position:"Tank ~25 yds south; raid stacked on the north side ~20 yds out; two ranged far out 13 yds from anyone for the Lightning; break every bramble fast." },
     wildking: { name:'The Wild King (Valdrus Blackthorne)', source:'notes',
       todo:[
-        "P1 cycles 3 forms (30s each): Spider (stack, dispel poison, kill 5 cocoons), Dread Raven (Tremor Totem for the fear, tank-swap Dire Laceration), Thunder Lizard (spread, dodge Savage Slam, Chain Lightning only on the tank - Grounding Totem in the tank group).",
-        "85% Dreamfall (permanent raid DoT). 65% Convoke the Spirits: Wild Spirits fixate and one-shot on contact - never greed, run fixates out, DoT every Spirit, drag them through the boss for cleave.",
-        "45% Wild Form for the finish - keeps one ability per form plus Assimilation (pools that heal him; tank drags them away).",
+        "Pull him to the middle; one tank holds him faced away, the other waits at his back with melee; healers ~12 yds behind, ranged ~18. Between forms he chain-casts Cosmic Wrath (~6,400 Nature) at the tank - a Grounding Totem in the tank group eats one. Dreamfall from 85% (~110 Nature/2s raid-wide, NR helps).",
+        "Spider form: stack within ~10 yds; cleanse Malignancy poison; ~0:18 Silken Tomb cocoons 5 (~11,000 each) - break them fast (dynamite/sapper; save a sapper for a post-65% spider when a spirit may be on a cocooned player).",
+        "Thunder Lizard: spread, ranged/healers ~22 yds, 5 yds apart; Chain Lightning (3x) on the tank jumps within 10 yds - melee + off-tank stay 10+ yds off the tank (a Grounding Totem eats one). Savage Slam (2x): he leaps at a player then ~3,350 + 4s stun in 15 yds - run out, melee don't chase.",
+        "Dread Raven: keep spots; Dire Laceration (tank bleed + half healing) - swap tanks each; Dreadful Screech (~0:16) fears 5 - dispel magic or Tremor Totem first (a fear can run you into a spirit).",
+        "Wild Spirits from 65% (one every 8s, ~14,000 HP): each fixates a player - ranged kill every one on spawn; if it's yours, kite it through the boss for cleave and keep walking (reaching you = ~3,400 in 10 yds). Wild Form at ~44% (hardest): Chain Lightning/13s, Malignancy + Laceration/~20s, Screech, spirits + Dreamfall continue, and Assimilation pools every 10s (~1,700 + heal him) - step out.",
       ],
-      position:"Boss centered; stack or spread by form; from 65% everyone manages Wild Spirit fixates." },
+      position:"Hold him in the middle, one tank in front and everyone behind; stack for spider, spread 10 yds off the tank for lizard, swap tanks on Raven; kill every spirit from 65%; stay out of the Wild Form pools." },
   },
 };
 
 // ============================================================
-// ONYXIA'S LAIR (40-man) - raid strategy cheat sheet. Standard classic fight.
+// ONYXIA'S LAIR (40-man) - raid strategy cheat sheet. Distilled from the narrated 3D guide at wowfguides.com (WoW Forever version).
 // ============================================================
 const ONYXIA_STRATEGY = {
-  overview: "Onyxia's Lair - a 40-man single-boss fight in Wyrmbog, Dustwallow Marsh; requires the attunement quest chain. The classic 3-phase dragon fight. (Mobalytics has only an overview/loot page, so this follows the standard classic strategy.)",
+  overview: "Onyxia's Lair - a 40-man single-boss fight in Wyrmbog, Dustwallow Marsh; requires the attunement quest chain. Three phases: ground until 65%, air until 40%, then ground again with fears. Her frontal breath and her tail do most of the damage. Tactics distilled from the narrated 3D guide at wowfguides.com (WoW Forever version).",
   tips: [
     "40-man; everyone needs the Onyxia attunement to enter.",
-    "Bring fear countermeasures for Phase 3: Tremor Totem, Fear Ward, Berserker Rage, and a good raid spread.",
-    "Assign a whelp-AoE group and off-tanks for the two side caves in Phase 2; healthstones/pots as usual.",
+    "Bring fear countermeasures for Phase 3: a shaman's Tremor Totem in each of the melee and tank groups, Fear Ward and Berserker Rage on the tank, and ranged/healers 35+ yds out.",
+    "Assign whelp off-tanks + AoE and one off-tank per Lair Guard for Phase 2. The only safe spot in P1/P3 is a narrow strip on her side - keep away from the two whelp-egg side caves.",
   ],
   bosses: {
     onyxia: { name:'Onyxia', source:'notes',
       todo:[
-        "P1 (100-65%): tank her at the entrance end faced AWAY (Flame Breath + Cleave are frontal; Tail Swipe is directly behind). Melee on her flanks; ranged/healers at max range. Mind Wing Buffet knockback and Knock Away (tank threat drop).",
-        "P2 (65-40%): she flies up - whelps pour from the two side caves (AoE them with assigned tanks). Move OUT of Fireball pools and clear of Deep Breath (she sweeps a fire lane); ranged/hunters DPS her in the air.",
-        "P3 (40-0%): she lands - same as P1 plus Bellowing Roar fears (Tremor Totem / Fear Ward / Berserker Rage) and more whelps. Bloodlust and burn.",
+        "P1 (100-65%): the raid runs in along the LEFT wall; the main tank drags her to the back wall and faces her INTO it. Her Flame Breath is a wide frontal cone (~7,000 on the tank - shield on the cast) and her Tail Sweep hits everything behind her and throws it across the room, so the only safe spot is a narrow strip on her side. Melee stack tight at her left legs; ranged/healers stack on that same side, farther out. Wing Buffet's knockback does nothing with her back to the wall.",
+        "Keep away from the two side caves (full of whelp eggs) - one Tail Sweep that throws someone near a cave can wake 10-20 whelps, so keep an off-tank and AoE ready.",
+        "P2 (65-40%): she flies over the middle; whelps spawn from the side caves (off-tank + AoE), ranged keep DPSing her. Two Lair Guards walk in from the entrance - one off-tank each, kept apart and faced away (weapons burn within 5 yds); move out of Blast Nova (5s cast, 12 yds). Fireball splashes ~3,000 near the target - move out if targeted.",
+        "Deep Breath: she hovers at 8 fixed spots round the room (moving counterclockwise); from each spot she breathes the same way across the room (~5,000 in a ~50-yd band). As she settles on a new spot, move out of the band in front of her - don't wait for the cast.",
+        "P3 (40-0%): she lands; ONLY the main tank taunts (turning her to the raid = a Flame Breath can wipe the front). Bellowing Roar fears within 35 yds repeatedly - ranged/healers stay 35+ yds out and never get feared; keep Tremor Totems down, use Fear Ward/Berserker Rage on the tank, and if the tank is feared the off-tank taunts and takes it. Don't stand on the lava cracks. Bloodlust and burn.",
       ],
-      position:"Onyxia tanked at the entrance end faced away; raid on her flanks and at max range; whelp tanks at the side caves in P2." },
+      position:"Onyxia dragged to the back wall and faced into it; raid tight on her LEFT (melee at her legs, ranged/healers farther out, 35+ yds in P3); whelp off-tanks at the side caves and one off-tank per Lair Guard in P2." },
   },
 };
 
@@ -3202,6 +3263,7 @@ const INSTANCE_DEFS=[
     {id:'ravus',name:'Ravus and Darlissa'},
     {id:'songwood',name:"Del'lynar Songwood"},
     {id:'sonya',name:'Sonya Darkhallow'},
+    {id:'umbrinoth',name:'Umbrinoth'},
   ]},
   {key:'hyjalsummit',name:'Hyjal Summit',color:'#7cab55',bosses:[
     {id:'bandalar',name:'Bandalar, Summit Guardian'},
@@ -3312,7 +3374,8 @@ function pill(name,dim){
   const c=CC[p.cls]||'#aaa';const b=CB[p.cls]||'rgba(100,100,100,.12)';
   const linkable=!!gp(name); // only roster members have a profile to open
   const clk=linkable?` onclick="event.stopPropagation();gotoProfile(${jsArg(name)})" title="${esc(name)}"`:` title="${esc(name)}"`;
-  return`<span class="pill" style="background:${b};color:${c};border-color:${c}40;${dim?'opacity:.4':''}${linkable?';cursor:pointer':''}"${clk}>${esc(dispName(name))}</span>`;
+  const pug=isPugName(name)?' '+pugTag():'';
+  return`<span class="pill" style="background:${b};color:${c};border-color:${c}40;${dim?'opacity:.4':''}${linkable?';cursor:pointer':''}"${clk}>${esc(dispName(name))}${pug}</span>`;
 }
 function rtag(type){return`<span class="badge" style="background:${RB[type]||'#111'};color:${RC[type]||'#aaa'};border:0.5px solid ${(RC[type]||'#aaa')}30">${esc(type)}</span>`;}
 function ctag(cls){const c=CC[cls]||'#aaa';return`<span class="badge" style="background:${CB[cls]||'rgba(100,100,100,.12)'};color:${c};border:0.5px solid ${c}30">${esc(cls)}</span>`;}
@@ -3344,6 +3407,17 @@ function canManageRaids(r){
 // Accepting/confirming into the roster stays with the raid's own manager (that writes the raids node).
 function canSignUpOthers(r){ return canManageRaids(r) || isRL(); }
 function isGL(){return typeof _role!=='undefined'&&_role==='gl';}
+// PUG = an occasional/trial raider, not a full guildie. A roster member with isPug:true (role stays
+// 'member'). The flag is set by an approver when accepting the application and toggled on profiles by
+// the Guild Leader and officers only - the database rules enforce that (a member can't change it).
+function isPugName(n){return !!gp(n)?.isPug;}
+function canMarkPug(){return isGL()||isOfficer();}
+// Small PUG marker shown next to a player wherever they appear (pills, lists, groups).
+function pugTag(){return`<span class="badge" style="background:rgba(224,150,40,.14);color:#e0a63a;border:0.5px solid rgba(224,150,40,.4);font-size:8.5px;padding:0 4px;letter-spacing:.04em">PUG</span>`;}
+// Split a list of names into guildies and PUGs, preserving order.
+function splitPug(names){return{guild:(names||[]).filter(n=>!isPugName(n)),pug:(names||[]).filter(n=>isPugName(n))};}
+// Header that separates a batch (Guildies vs PUGs) in sign-up / roster lists.
+function pugBatchHead(label,count,accent){return`<div style="font-size:9px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:${accent?'#e0a63a':'var(--t3)'};margin:8px 0 4px;display:flex;align-items:center;gap:5px">${accent?'<i class="ti ti-user-exclamation"></i>':''}${esc(label)} <span style="opacity:.7">(${count})</span></div>`;}
 // Guests can view but not sign up, not write reviews, not interact with signups
 function canInteract(){return !isGuest();}
 function ikey(d){return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
@@ -4435,7 +4509,7 @@ function renderProfileList(){
     const alts=(playerAlts[p.name]||[]);
     const rcol=(typeof ROSTER_ROLE_VAR!=='undefined'&&ROSTER_ROLE_VAR[p.type])||'var(--t3)';
     return`<li><button type="button" class="pl-row${p.present?'':' off'}" onclick="openProfile(${jsArg(p.name)})">
-        <span class="rn"><span class="d" aria-hidden="true" style="background:${CC[p.cls]||'var(--t3)'}"></span><span class="nm">${pfNameHTML(p.name)}</span>${mine.includes(p.name)?'<span class="you">You</span>':''}</span>
+        <span class="rn"><span class="d" aria-hidden="true" style="background:${CC[p.cls]||'var(--t3)'}"></span><span class="nm">${pfNameHTML(p.name)}</span>${mine.includes(p.name)?'<span class="you">You</span>':''}${p.isPug?' '+pugTag():''}</span>
         <span class="pl-sp">${esc(p.cls)} · ${esc(p.spec)}${p.flexSpec?`<span class="off"> / ${esc(p.flexSpec)}</span>`:''}${main?`<span class="pl-sub">Alt of ${esc(main)}</span>`:alts.length?`<span class="pl-sub">Alts: ${esc(alts.join(', '))}</span>`:''}</span>
         <span class="rrole"><i aria-hidden="true" style="background:${rcol}"></i>${esc(p.type)}</span>
         <span class="pl-at" style="color:${attPct>=80?'var(--ok)':attPct>=50?'var(--warn)':'var(--bad)'}">${attPct}%<span class="pl-sub">${attended} raids</span></span>
@@ -4461,6 +4535,16 @@ function applyProfileSpec(name){
   toast('Spec updated','ok');
 }
 
+// Mark / unmark a player as a PUG. Guild Leader and officers only (rules enforce it too).
+function togglePlayerPug(name){
+  if(!canMarkPug()){toast('Only the Guild Leader and officers can change PUG status','err');return;}
+  const p=gp(name); if(!p) return;
+  p.isPug=!p.isPug;
+  saveRoster();
+  try{renderRoster?.();renderAttendance?.();renderRoles?.();renderRaids?.();}catch(e){}
+  openProfile(name);
+  toast(p.isPug?`${name} marked as PUG`:`PUG mark removed from ${name}`,'ok');
+}
 // Rank of the login that owns this character ('' if it has no login)
 function profRank(name){
   try{
@@ -4651,6 +4735,8 @@ function openProfile(name){
         <div class="pf-ln"><span style="color:${cc}">${esc(p.cls)}</span> · ${esc(p.spec)} · ${esc(p.type)}${p.flexSpec?` <span class="pf-mu">(off-spec ${esc(p.flexSpec)})</span>`:''}</div>
         ${rank?`<div class="pf-rk">${rank}</div>`:''}
         ${getMainOf(name)?`<div class="pf-rk">Alt of ${esc(getMainOf(name))}</div>`:''}
+        ${p.isPug?`<div class="pf-rk" style="color:#e0a63a;display:flex;align-items:center;gap:6px">${pugTag()} PUG — occasional / trial raider</div>`:''}
+        ${canMarkPug()?`<div style="margin-top:5px"><button type="button" class="btn pf-b" onclick="togglePlayerPug(${jsArg(name)})">${p.isPug?'<i class="ti ti-user-check" aria-hidden="true"></i>Remove PUG mark':'<i class="ti ti-user-exclamation" aria-hidden="true"></i>Mark as PUG'}</button></div>`:''}
       </div>
       <div class="pf-stats">
         ${[['Attendance',attPct+'%',attPct>=80?'var(--ok)':attPct>=50?'var(--warn)':'var(--bad)'],
@@ -8557,6 +8643,7 @@ function submitApp(){
   const flex=document.getElementById('sig-flex').value.trim();
   const profs=[document.getElementById('sig-prof1').value,document.getElementById('sig-prof2').value].filter((v,i,a)=>v&&a.indexOf(v)===i);
   const note=document.getElementById('sig-note').value.trim();
+  const applyAsPug=!!document.getElementById('sig-pug')?.checked;
   if(name.split(/\s+/).length<2){toast('Enter your first and last name','err');return;}
   const alreadyIn=ROSTER.find(p=>p.name.toLowerCase()===name.toLowerCase());
   if(alreadyIn){
@@ -8565,12 +8652,13 @@ function submitApp(){
     document.getElementById('signup-success').style.display='none';
     return;
   }
-  const app={id:genId(),name,cls,spec,role,flexSpec:flex,professions:profs,note,status:'pending',gs:null,gsNote:'Check armory manually'};
+  const app={id:genId(),name,cls,spec,role,flexSpec:flex,professions:profs,note,applyAsPug,status:'pending',gs:null,gsNote:'Check armory manually'};
   applications.push(app);
   saveApplications();
   document.getElementById('signup-success').style.display='block';
   document.getElementById('signup-success-msg').textContent=`Sent! ${name} can sign in once the Guild Leader accepts the account.`;
   document.getElementById('sig-name').value='';document.getElementById('sig-note').value='';
+  {const pc=document.getElementById('sig-pug');if(pc)pc.checked=false;}
   updatePendingBadge();renderSignup();
 }
 function renderRLReview(){
@@ -8581,13 +8669,14 @@ function renderRLReview(){
   document.getElementById('rl-app-list').innerHTML=filtered.length?filtered.map(a=>`
     <div class="appc ${esc(a.status)}" style="margin-bottom:10px">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${pill(a.name)} ${ctag(a.cls)} ${rtag(a.role)} <span class="badge" style="background:rgba(100,100,100,.08);color:var(--t2)">${esc(a.status.toUpperCase())}</span></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${pill(a.name)} ${ctag(a.cls)} ${rtag(a.role)} <span class="badge" style="background:rgba(100,100,100,.08);color:var(--t2)">${esc(a.status.toUpperCase())}</span>${a.applyAsPug?' '+pugTag()+' <span style="font-size:10px;color:#e0a63a">applied as PUG</span>':''}</div>
         <a class="armory-a" href="https://classic-armory.org/character/eu/forever/normal/${encodeURIComponent(a.name)}" target="_blank" rel="noopener"><i class="ti ti-external-link"></i>Armory - ${esc(a.name)}</a>
       </div>
       <div style="font-size:12px;color:var(--t2);margin-bottom:6px">${esc(a.spec)}${a.flexSpec?' / '+esc(a.flexSpec):''}${(()=>{const pr=Array.isArray(a.professions)?a.professions:(a.professions?[a.professions]:[]);return pr.length?` · <i class="ti ti-tools" style="font-size:11px"></i> ${esc(pr.join(', '))}`:'';})()}</div>
       ${a.note?`<div style="font-size:11px;color:var(--t3);background:var(--bg3);padding:6px 9px;border-radius:var(--r);margin-bottom:8px">${esc(a.note)}</div>`:''}
       ${ROSTER.find(p=>p.name.toLowerCase()===a.name.toLowerCase())?`<div style="background:rgba(200,80,60,.12);border:0.5px solid rgba(200,80,60,.3);color:#e07b72;border-radius:var(--r);padding:6px 10px;font-size:11px;margin-bottom:8px;display:flex;align-items:center;gap:6px"><i class="ti ti-alert-triangle"></i><strong>${esc(a.name)}</strong> is already on the roster - decline this application.</div>`:''}
-      ${a.status==='pending'?`<div style="display:flex;gap:6px;flex-wrap:wrap">
+      ${a.status==='pending'?`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <label class="ck" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:var(--t2)"><input type="checkbox" id="app-pug-${esc(a.id)}" ${a.applyAsPug?'checked':''}><span>Add as <strong style="color:#e0a63a">PUG</strong></span></label>
         <button class="btn btn-s btn-sm" onclick="decideApp(${jsArg(a.id)},'approved')"><i class="ti ti-user-plus"></i>Approve + Add to Roster</button>
         <button class="btn btn-d btn-sm" onclick="decideApp(${jsArg(a.id)},'declined')"><i class="ti ti-x"></i>Decline</button>
       </div>`:''}
@@ -8599,8 +8688,10 @@ function decideApp(id,decision){
   const alreadyOnRoster=ROSTER.find(p=>p.name.toLowerCase()===a.name.toLowerCase());
   a.status=decision;
   if(decision==='approved'){
+    // The approver chooses whether this player joins as a PUG (defaults to what they asked for).
+    const asPug=!!document.getElementById('app-pug-'+a.id)?.checked;
     if(!alreadyOnRoster){
-      ROSTER.push({name:a.name,cls:a.cls,spec:a.spec,flexSpec:a.flexSpec||'',type:a.role,dispel:[],interrupt:0,present:true,resFrost:false,resNature:false,resFire:false});
+      ROSTER.push({name:a.name,cls:a.cls,spec:a.spec,flexSpec:a.flexSpec||'',type:a.role,dispel:[],interrupt:0,present:true,resFrost:false,resNature:false,resFire:false,isPug:asPug});
       saveRoster();
       // Carry the professions from their application into their Guild Effort profile
       const pr=Array.isArray(a.professions)?a.professions:(a.professions?[a.professions]:[]);
@@ -9315,7 +9406,9 @@ function fullRaidCard(r,highlight){
   const maxPerGrp=Math.ceil(r.max/numGroups);
   const rg=Array.from({length:numGroups},(_,i)=>Array.isArray(r.raidGroups?.[i])?r.raidGroups[i]:[]);
   const rgGrouped=new Set(rg.flat());
-  const rgUnassigned=r.confirmed.filter(n=>!rgGrouped.has(n));
+  // PUGs are rostered in their own batch, kept out of the guild raid groups.
+  const confPug=r.confirmed.filter(n=>isPugName(n));
+  const rgUnassigned=r.confirmed.filter(n=>!rgGrouped.has(n)&&!isPugName(n));
 
   const rosterSection=r.confirmed.length?`
     <hr class="rec-divider">
@@ -9327,7 +9420,7 @@ function fullRaidCard(r,highlight){
       <div style="display:grid;grid-template-columns:repeat(${numGroups},1fr);gap:5px;margin-bottom:6px">
         ${rg.map((g,gi)=>`<div style="background:var(--bg2);border-radius:var(--r);padding:6px;border:1px solid var(--border)">
           <div style="font-size:9px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px">Group ${gi+1}</div>
-          ${g.map(n=>`<div style="display:flex;align-items:center;gap:1px;padding:1px 0">
+          ${g.filter(n=>!isPugName(n)).map(n=>`<div style="display:flex;align-items:center;gap:1px;padding:1px 0">
             ${pill(n,!gp(n)?.present)}
             ${roleBadge(r,n)}
             ${canManageRaids(r)&&!past?`<button onclick="removeFromRaidGroup(${jsArg(r.id)},${gi},${jsArg(n)})" style="background:none;border:none;color:var(--t3);cursor:pointer;padding:0 2px;font-size:12px;line-height:1;opacity:.6" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=.6">×</button>`:''}
@@ -9339,6 +9432,10 @@ function fullRaidCard(r,highlight){
         </div>`).join('')}
       </div>
       ${rgUnassigned.length?`<div style="font-size:10px;color:var(--ora);display:flex;align-items:center;gap:5px;flex-wrap:wrap"><i class="ti ti-alert-triangle"></i> Not in any group: ${rgUnassigned.map(n=>pill(n,!gp(n)?.present)+roleBadge(r,n)+(canManageRaids(r)&&!past?`<button onclick="removeFromRaid(${jsArg(r.id)},${jsArg(n)})" title="Remove from raid" style="background:none;border:none;cursor:pointer;color:var(--t3);padding:0 2px;font-size:11px;margin-left:-3px" onmouseover="this.style.color='#e07b72'" onmouseout="this.style.color='var(--t3)'">✕</button>`:'') ).join(' ')}</div>`:'<div style="font-size:10px;color:#5DCAA5"><i class="ti ti-check"></i> All players assigned to groups</div>'}
+      ${confPug.length?`<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px">
+        <div style="font-size:9px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#e0a63a;margin-bottom:5px;display:flex;align-items:center;gap:5px"><i class="ti ti-user-exclamation"></i> PUGs <span style="opacity:.7">(${confPug.length})</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">${confPug.map(n=>`<span style="display:inline-flex;align-items:center;gap:1px">${pill(n,!gp(n)?.present)}${roleBadge(r,n)}${canManageRaids(r)&&!past?`<button onclick="removeFromRaid(${jsArg(r.id)},${jsArg(n)})" title="Remove from raid" style="background:none;border:none;cursor:pointer;color:var(--t3);padding:0 2px;font-size:11px;margin-left:-3px" onmouseover="this.style.color='#e07b72'" onmouseout="this.style.color='var(--t3)'">✕</button>`:''}</span>`).join('')}</div>
+      </div>`:''}
     </div>${assignPanel}${assignDisplay}`:
     `<hr class="rec-divider"><div style="font-size:11px;color:var(--t3);padding:4px 0 10px">No confirmed roster yet.${!past&&canManageRaids(r)?' Accept sign-ups below.':''}</div>`;
 
@@ -9397,9 +9494,10 @@ function fullRaidCard(r,highlight){
         </select>
         <button class="btn btn-s btn-sm" onclick="addSignupFromSelect(${jsArg(r.id)})"><i class="ti ti-user-plus"></i> Sign up</button>
       </div>
-      ${pendingSignups.length?pendingSignups.map(n=>{
-        const p=gp(n);
-        return`<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;background:var(--bg3);border-radius:var(--r);margin-bottom:4px;border:1px solid var(--border)">
+      ${(()=>{
+        if(!pendingSignups.length) return `<div style="font-size:11px;color:var(--t3);padding:4px 0">${r.signedUp.length?'All sign-ups reviewed.':'No one signed up as ready yet.'}</div>`;
+        const row=n=>{const p=gp(n);
+          return`<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;background:var(--bg3);border-radius:var(--r);margin-bottom:4px;border:1px solid var(--border)">
           ${pill(n,false)}
           ${roleBadge(r,n)}
           ${p?`${ctag(p.cls)} ${rtag(p.type)}`:'<span style="font-size:10px;color:var(--t3)">External</span>'}
@@ -9407,8 +9505,11 @@ function fullRaidCard(r,highlight){
             <button class="btn btn-s btn-sm" onclick="acceptSignup(${jsArg(r.id)},${jsArg(n)})"><i class="ti ti-check"></i></button>
             <button class="btn btn-d btn-sm" onclick="declineSignup(${jsArg(r.id)},${jsArg(n)})"><i class="ti ti-x"></i></button>
           </div>`:''}
-        </div>`;
-      }).join(''):`<div style="font-size:11px;color:var(--t3);padding:4px 0">${r.signedUp.length?'All sign-ups reviewed.':'No one signed up as ready yet.'}</div>`}
+        </div>`;};
+        const {guild,pug}=splitPug(pendingSignups);
+        return (guild.length?`${pug.length?pugBatchHead('Guildies',guild.length,false):''}${guild.map(row).join('')}`:'')
+          +(pug.length?`${pugBatchHead('PUGs',pug.length,true)}${pug.map(row).join('')}`:'');
+      })()}
       ${nonReadySection}
     </div>`:
     // Participant sees sign-ups they submitted
@@ -9417,19 +9518,24 @@ function fullRaidCard(r,highlight){
     <div style="font-size:10px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px">
       Sign-ups (${r.signedUp.length} ready${tentativePlayers.length?' · '+tentativePlayers.length+' tentative':''}${benchPlayers.length?' · '+benchPlayers.length+' bench':''}${absentPlayers.length?' · '+absentPlayers.length+' absent':''})
     </div>
-    <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">${r.signedUp.filter(n=>{const p=gp(n);return !p||p.present;}).map(n=>{
-      const isMe=isNamed()&&getMyChars().includes(n);
-      const mp=gp(n);const mc=mp?CC[mp.cls]||'#aaa':'#aaa';const mb=mp?CB[mp.cls]||'rgba(100,100,100,.12)':'rgba(100,100,100,.12)';
-      return isMe
-        ?`<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 6px 2px 9px;border-radius:20px;font-size:11px;font-weight:700;background:${mb};color:${mc};border:1.5px solid ${mc};box-shadow:0 0 8px ${mc}66">
-            <i class="ti ti-user" style="font-size:10px"></i>${esc(n)}
-            <span onclick="clearSignupStatus(${jsArg(r.id)},${jsArg(n)})" title="Remove sign-up"
-              style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:${mc}33;color:${mc};font-size:10px;font-weight:700;line-height:1;margin-left:1px"
-              onmouseover="this.style.background='rgba(192,57,43,.4)';this.style.color='#e07b72'"
-              onmouseout="this.style.background='${mc}33';this.style.color='${mc}'">×</span>
-          </span>`
-        :pill(n,false);
-    }).join('')}</div>
+    ${(()=>{
+      const chip=n=>{
+        const isMe=isNamed()&&getMyChars().includes(n);
+        const mp=gp(n);const mc=mp?CC[mp.cls]||'#aaa':'#aaa';const mb=mp?CB[mp.cls]||'rgba(100,100,100,.12)':'rgba(100,100,100,.12)';
+        return isMe
+          ?`<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 6px 2px 9px;border-radius:20px;font-size:11px;font-weight:700;background:${mb};color:${mc};border:1.5px solid ${mc};box-shadow:0 0 8px ${mc}66">
+              <i class="ti ti-user" style="font-size:10px"></i>${esc(n)}${isPugName(n)?' '+pugTag():''}
+              <span onclick="clearSignupStatus(${jsArg(r.id)},${jsArg(n)})" title="Remove sign-up"
+                style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:${mc}33;color:${mc};font-size:10px;font-weight:700;line-height:1;margin-left:1px"
+                onmouseover="this.style.background='rgba(192,57,43,.4)';this.style.color='#e07b72'"
+                onmouseout="this.style.background='${mc}33';this.style.color='${mc}'">×</span>
+            </span>`
+          :pill(n,false);
+      };
+      const {guild,pug}=splitPug(r.signedUp.filter(n=>{const p=gp(n);return !p||p.present;}));
+      return `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">${guild.map(chip).join('')}</div>`
+        +(pug.length?`${pugBatchHead('PUGs',pug.length,true)}<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">${pug.map(chip).join('')}</div>`:'');
+    })()}
     ${nonReadySection}`:'';
 
 
@@ -9915,11 +10021,15 @@ function autoFillByWeight(raidId){
     ...ranged,
     ...unknown,
   ];
+  // Guildies are prioritised: PUGs only fill slots left over after guild members.
+  // Stable sort keeps the weighted order within each group (guildies first, then PUGs).
+  ordered.sort((a,b)=>(isPugName(a.name)?1:0)-(isPugName(b.name)?1:0));
 
   const toAdd=ordered.slice(0,slots).map(p=>p.name);
+  const pugCount=toAdd.filter(isPugName).length;
   r.confirmed=[...r.confirmed,...toAdd];
   saveRaids();renderRaids();
-  toast('Auto-filled '+toAdd.length+' players by weight (Tanks → Healers → DPS)','ok');
+  toast('Auto-filled '+toAdd.length+' players (guildies first'+(pugCount?`, +${pugCount} PUG`:'')+')','ok');
 }
 
 function declineAllSignups(raidId){
