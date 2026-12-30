@@ -69,14 +69,14 @@ const SYNC={
       const o={};
       (arr||[]).forEach(r=>{
         if(!r||!r.id) return;
-        const {signedUp,signupStatus,_signupAt,...rest}=r;
+        const {signedUp,signupStatus,lateMin,_signupAt,...rest}=r;
         if(rest.operaGamble&&rest.operaGamble.votes){
           const {votes,...og}=rest.operaGamble; rest.operaGamble=og;
           Object.entries(votes).forEach(([n,ev])=>{ o['operaVotes/'+r.id+'/'+charKey(n)]={name:n,event:ev}; });
         }
         o['raids/'+r.id]=rest;
-        const at=_signupAt||{}, now=Date.now();
-        (signedUp||[]).forEach((n,i)=>{ o['signups/'+r.id+'/'+charKey(n)]={name:n,status:'ready',at:at[n]||now+i}; });
+        const at=_signupAt||{}, now=Date.now(), lm=lateMin||{};
+        (signedUp||[]).forEach((n,i)=>{ const rec={name:n,status:'ready',at:at[n]||now+i}; if(lm[n]>0) rec.late=lm[n]; o['signups/'+r.id+'/'+charKey(n)]=rec; });
         Object.entries(signupStatus||{}).forEach(([n,st])=>{
           if(st&&!(signedUp||[]).includes(n)) o['signups/'+r.id+'/'+charKey(n)]={name:n,status:st,at:at[n]||now};
         });
@@ -89,6 +89,7 @@ const SYNC={
         const list=_vals((n.signups||{})[r.id]).sort((a,b)=>(a.at||0)-(b.at||0));
         r.signedUp=list.filter(s=>s.status==='ready').map(s=>s.name);
         r.signupStatus={}; list.filter(s=>s.status!=='ready').forEach(s=>{ r.signupStatus[s.name]=s.status; });
+        r.lateMin={}; list.forEach(s=>{ if(s.late>0) r.lateMin[s.name]=s.late; });
         r._signupAt={}; list.forEach(s=>{ r._signupAt[s.name]=s.at; });
         const votes=_vals((n.operaVotes||{})[r.id]);
         if(votes.length){ r.operaGamble={...(r.operaGamble||{}),votes:{}}; votes.forEach(v=>{ r.operaGamble.votes[v.name]=v.event; }); }

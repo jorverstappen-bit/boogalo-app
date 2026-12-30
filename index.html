@@ -587,9 +587,15 @@ button.acct-name:focus-visible{outline:2px solid var(--acct);outline-offset:2px;
 .su-b.tentative{border-color:color-mix(in srgb,var(--warn) 40%,transparent);color:var(--warn);background:transparent}
 .su-b.bench{border-color:color-mix(in srgb,var(--info) 40%,transparent);color:var(--info);background:transparent}
 .su-b.absent{border-color:color-mix(in srgb,var(--bad) 40%,transparent);color:var(--bad);background:transparent}
+.su-b.late{border-color:rgba(192,57,43,.4);color:#e07b72;background:transparent}
 .su-b.su-u{color:var(--t2);background:transparent}
 .su-ch{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500}
 .su-ch.ready{color:var(--ok)}.su-ch.tentative{color:var(--warn)}.su-ch.bench{color:var(--info)}.su-ch.absent{color:var(--bad)}
+/* red clock + minutes shown beside a late sign-up */
+.late-clk{display:inline-flex;align-items:center;gap:2px;font-size:10px;font-weight:700;color:#e07b72;background:rgba(192,57,43,.14);border:0.5px solid rgba(192,57,43,.4);border-radius:10px;padding:0 5px;line-height:17px;margin-left:3px;white-space:nowrap}
+.late-clk i{font-size:11px}
+/* red "left" flag on a confirmed player who marked themselves absent */
+.drop-flag{display:inline-flex;align-items:center;gap:2px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#e07b72;background:rgba(192,57,43,.14);border:0.5px solid rgba(192,57,43,.4);border-radius:10px;padding:0 5px;line-height:16px;margin-left:3px}
 .su-multi{display:flex;flex-direction:column;gap:10px}
 .su-ls{list-style:none;display:flex;flex-direction:column;gap:4px;padding-top:4px}
 .su-ls li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-height:36px;font-size:14px}
@@ -3650,9 +3656,27 @@ function nrEta(r){
   return 'in '+Math.max(1,mins)+'m';
 }
 // A player's answer for a raid: 'ready' | 'tentative' | 'bench' | 'absent' | ''
+// An explicit answer (incl. absent) wins over a confirmed slot: a member can't edit the
+// staff-only confirmed roster, so their own 'absent' overrides it until the RL removes them.
 function raidAnswer(r,name){
+  const st=(r.signupStatus&&r.signupStatus[name])||'';
+  if(st) return st;
   if((r.signedUp||[]).includes(name)||(r.confirmed||[]).includes(name)) return 'ready';
-  return (r.signupStatus&&r.signupStatus[name])||'';
+  return '';
+}
+// A confirmed player who marked themselves absent: still in the staff roster, but has withdrawn.
+function droppedConfirmed(r,name){ return (r.confirmed||[]).includes(name) && (r.signupStatus||{})[name]==='absent'; }
+// Minutes a character is expected to be late for a raid, or 0.
+function lateMins(r,name){ const m=r&&r.lateMin&&r.lateMin[name]; return m>0?m:0; }
+// Small red clock + minutes badge shown beside a late sign-up.
+function lateClock(r,name){ const m=lateMins(r,name); return m>0?`<span class="late-clk" title="Estimated ~${m} min late"><i class="ti ti-clock" aria-hidden="true"></i>${m}</span>`:''; }
+// Ask the player how many minutes late they'll be. Returns minutes (1-600) or null if cancelled/invalid.
+function promptLateMinutes(cur){
+  const v=prompt('Running late? Roughly how many minutes late will you be?', cur?String(cur):'15');
+  if(v===null) return null;
+  const n=Math.round(parseFloat(String(v).replace(/[^0-9.]/g,'')));
+  if(!isFinite(n)||n<=0){ toast('Enter a number of minutes','warn'); return null; }
+  return Math.min(n,600);
 }
 const ANSWER_UI={ready:{l:'Signed up',c:'var(--ok)'},tentative:{l:'Tentative',c:'var(--warn)'},bench:{l:'Bench',c:'var(--info)'},absent:{l:'Absent',c:'var(--bad)'}};
 function nrPhrase(st){ return ({ready:'signed up',tentative:'tentative',bench:'on the bench',absent:'absent'})[st]||''; }
@@ -3674,10 +3698,11 @@ function renderNextRaidBar(){
   }else if(chars.length){
     const answered=chars.map(c=>[c,raidAnswer(r,c)]).filter(x=>x[1]);
     if(answered.length&&!_nrChange){
-      act=answered.slice(0,1).map(([c,st])=>'<span class="nrb-s" style="color:'+ANSWER_UI[st].c+'">'+esc(splitName(c).first||c)+' '+nrPhrase(st)+'</span>').join('')+
+      act=answered.slice(0,1).map(([c,st])=>'<span class="nrb-s" style="color:'+ANSWER_UI[st].c+'">'+esc(splitName(c).first||c)+' '+nrPhrase(st)+lateClock(r,c)+'</span>').join('')+
         '<button type="button" class="btn-o" onclick="nrChange(true)">Change</button>';
     }else{
       act='<button type="button" class="btn btn-p"'+(chars.length>1?' aria-haspopup="menu" aria-expanded="false"':'')+' onclick="suOpen(this,'+rid+',\'ready\')">Sign up</button>'+
+        '<button type="button" class="btn btn-ghost"'+(chars.length>1?' aria-haspopup="menu" aria-expanded="false"':'')+' onclick="suOpen(this,'+rid+',\'late\')">Late</button>'+
         '<button type="button" class="btn btn-ghost" onclick="answerAsPlayer('+rid+',\'absent\')">Can\'t make it</button>'+
         (answered.length?'<button type="button" class="btn-o" onclick="nrChange(false)">Cancel</button>':'');
     }
@@ -9246,22 +9271,24 @@ function setRaidRoleAssign(raidId,name,role){
 // Sign up / Bench pick a character (a menu when the player has alts); Tentative / Absent are about the
 // player and set the main. Under the buttons: the characters that already answered, with Unsign.
 // Guests get a "Sign in to sign up" button instead.
-const SU_BTNS=[['ready','Sign up','ti-user-plus'],['tentative','Tentative','ti-help'],['bench','Bench','ti-armchair'],['absent','Absent','ti-user-x']];
+const SU_BTNS=[['ready','Sign up','ti-user-plus'],['late','Late','ti-clock'],['tentative','Tentative','ti-help'],['bench','Bench','ti-armchair'],['absent','Absent','ti-user-x']];
 function suBtnsHTML(r){
   const multi=getMyChars().length>1, rid=jsArg(r.id);
   return SU_BTNS.map(([st,l,ic])=>{
-    const picks=st==='ready'||st==='bench';
+    const picks=st==='ready'||st==='bench'||st==='late';
     const act=picks?`suOpen(this,${rid},'${st}')`:`answerAsPlayer(${rid},'${st}')`;
     const aria=picks&&multi?' aria-haspopup="menu" aria-expanded="false"':'';
     return `<button type="button" class="btn su-b ${st}"${aria} onclick="${act}"><i class="ti ${ic}" aria-hidden="true"></i>${l}</button>`;
   }).join('');
 }
 function suAnswerHTML(r,cn){
-  // → {label, cls, icon, locked} for a character's answer, or null
-  if((r.confirmed||[]).includes(cn)) return {label:'Confirmed',cls:'ready',icon:'ti-check',locked:true};
+  // → {label, cls, icon, locked, late} for a character's answer, or null.
+  // An explicit status wins over a confirmed slot so a confirmed player can still mark absent.
   const st=(r.signupStatus||{})[cn];
-  if(st){const sc=SIGNUP_STATUS[st]||{};return {label:sc.label||st,cls:st,icon:sc.icon||'ti-circle',locked:false};}
-  if((r.signedUp||[]).includes(cn)) return {label:'Signed up',cls:'ready',icon:'ti-user-check',locked:false};
+  if(st){const sc=SIGNUP_STATUS[st]||{};return {label:sc.label||st,cls:st,icon:sc.icon||'ti-circle',locked:false,late:0};}
+  const lm=lateMins(r,cn);
+  if((r.confirmed||[]).includes(cn)) return {label:'Confirmed',cls:'ready',icon:'ti-check',locked:true,late:lm};
+  if((r.signedUp||[]).includes(cn)) return {label:'Signed up',cls:'ready',icon:'ti-user-check',locked:false,late:lm};
   return null;
 }
 // Character menu (popover on desktop, bottom sheet on phones). One at a time, anchored to the clicked button.
@@ -9278,8 +9305,8 @@ function suOpen(btn,raidId,status){
   const sheet=window.matchMedia('(max-width:600px)').matches;
   const ov=document.createElement('div'); ov.className='cm-ov'+(sheet?' cm-sheet':'');
   const menu=document.createElement('div'); menu.className='cm'; menu.setAttribute('role','menu');
-  menu.setAttribute('aria-label',(status==='bench'?'Bench':'Sign up')+' as');
-  const hd=document.createElement('div'); hd.className='cm-hd'; hd.textContent=status==='bench'?'Bench which character?':'Sign up which character?'; menu.appendChild(hd);
+  menu.setAttribute('aria-label',(status==='bench'?'Bench':status==='late'?'Sign up late':'Sign up')+' as');
+  const hd=document.createElement('div'); hd.className='cm-hd'; hd.textContent=status==='bench'?'Bench which character?':status==='late'?'Late - which character?':'Sign up which character?'; menu.appendChild(hd);
   mine.forEach((cn,i)=>{
     const p=gp(cn), sp=splitName(cn), a=suAnswerHTML(r,cn);
     const it=document.createElement('button'); it.type='button'; it.className='cm-i'; it.setAttribute('role','menuitem'); it.tabIndex=-1;
@@ -9351,7 +9378,7 @@ function signupControlsHTML(r){
   return `<div class="su su-multi">
     <div class="su-bt">${suBtnsHTML(r)}</div>
     ${answered.length?`<ul class="su-ls" aria-label="Your answers">${answered.map(([cn,a])=>
-      `<li><span class="su-n"><i class="d" aria-hidden="true" style="background:${CC[gp(cn)?.cls]||'var(--t3)'}"></i>${pfNameHTML(cn)}</span>${chip(a)}${a.locked?'':unsign(cn)}</li>`).join('')}</ul>`:''}
+      `<li><span class="su-n"><i class="d" aria-hidden="true" style="background:${CC[gp(cn)?.cls]||'var(--t3)'}"></i>${pfNameHTML(cn)}</span>${chip(a)}${lateClock(r,cn)}${a.locked?'':unsign(cn)}</li>`).join('')}</ul>`:''}
   </div>`;
 }
 function compactRaidCard(r){
@@ -9536,6 +9563,7 @@ function fullRaidCard(r,highlight){
           ${g.filter(n=>!isPugName(n)).map(n=>`<div style="display:flex;align-items:center;gap:1px;padding:1px 0">
             ${pill(n,!gp(n)?.present)}
             ${roleBadge(r,n)}
+            ${lateClock(r,n)}${droppedConfirmed(r,n)?'<span class="drop-flag"><i class="ti ti-user-x" aria-hidden="true"></i>left</span>':''}
             ${canManageRaids(r)&&!past?`<button onclick="removeFromRaidGroup(${jsArg(r.id)},${gi},${jsArg(n)})" style="background:none;border:none;color:var(--t3);cursor:pointer;padding:0 2px;font-size:12px;line-height:1;opacity:.6" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=.6">×</button>`:''}
           </div>`).join('')}
           ${canManageRaids(r)&&!past&&g.length<maxPerGrp?`<select onchange="addToRaidGroup(${jsArg(r.id)},${gi},this.value);this.value=''" style="margin-top:3px;font-size:10px;width:100%;background:var(--bg3);border:1px solid var(--borderl);border-radius:4px;padding:2px 4px;color:var(--t2)">
@@ -9544,10 +9572,10 @@ function fullRaidCard(r,highlight){
           </select>`:canManageRaids(r)&&!past&&g.length>=maxPerGrp?`<div style="font-size:9px;color:var(--t3);text-align:center;padding:3px 0;opacity:.6">Full</div>`:''}
         </div>`).join('')}
       </div>
-      ${rgUnassigned.length?`<div style="font-size:10px;color:var(--ora);display:flex;align-items:center;gap:5px;flex-wrap:wrap"><i class="ti ti-alert-triangle"></i> Not in any group: ${rgUnassigned.map(n=>pill(n,!gp(n)?.present)+roleBadge(r,n)+(canManageRaids(r)&&!past?`<button onclick="removeFromRaid(${jsArg(r.id)},${jsArg(n)})" title="Remove from raid" style="background:none;border:none;cursor:pointer;color:var(--t3);padding:0 2px;font-size:11px;margin-left:-3px" onmouseover="this.style.color='#e07b72'" onmouseout="this.style.color='var(--t3)'">✕</button>`:'') ).join(' ')}</div>`:'<div style="font-size:10px;color:#5DCAA5"><i class="ti ti-check"></i> All players assigned to groups</div>'}
+      ${rgUnassigned.length?`<div style="font-size:10px;color:var(--ora);display:flex;align-items:center;gap:5px;flex-wrap:wrap"><i class="ti ti-alert-triangle"></i> Not in any group: ${rgUnassigned.map(n=>pill(n,!gp(n)?.present)+roleBadge(r,n)+lateClock(r,n)+(droppedConfirmed(r,n)?'<span class="drop-flag"><i class="ti ti-user-x" aria-hidden="true"></i>left</span>':'')+(canManageRaids(r)&&!past?`<button onclick="removeFromRaid(${jsArg(r.id)},${jsArg(n)})" title="Remove from raid" style="background:none;border:none;cursor:pointer;color:var(--t3);padding:0 2px;font-size:11px;margin-left:-3px" onmouseover="this.style.color='#e07b72'" onmouseout="this.style.color='var(--t3)'">✕</button>`:'') ).join(' ')}</div>`:'<div style="font-size:10px;color:#5DCAA5"><i class="ti ti-check"></i> All players assigned to groups</div>'}
       ${confPug.length?`<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px">
         <div style="font-size:9px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#e0a63a;margin-bottom:5px;display:flex;align-items:center;gap:5px"><i class="ti ti-user-exclamation"></i> PUGs <span style="opacity:.7">(${confPug.length})</span></div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px">${confPug.map(n=>`<span style="display:inline-flex;align-items:center;gap:1px">${pill(n,!gp(n)?.present)}${roleBadge(r,n)}${canManageRaids(r)&&!past?`<button onclick="removeFromRaid(${jsArg(r.id)},${jsArg(n)})" title="Remove from raid" style="background:none;border:none;cursor:pointer;color:var(--t3);padding:0 2px;font-size:11px;margin-left:-3px" onmouseover="this.style.color='#e07b72'" onmouseout="this.style.color='var(--t3)'">✕</button>`:''}</span>`).join('')}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">${confPug.map(n=>`<span style="display:inline-flex;align-items:center;gap:1px">${pill(n,!gp(n)?.present)}${roleBadge(r,n)}${lateClock(r,n)}${droppedConfirmed(r,n)?'<span class="drop-flag"><i class="ti ti-user-x" aria-hidden="true"></i>left</span>':''}${canManageRaids(r)&&!past?`<button onclick="removeFromRaid(${jsArg(r.id)},${jsArg(n)})" title="Remove from raid" style="background:none;border:none;cursor:pointer;color:var(--t3);padding:0 2px;font-size:11px;margin-left:-3px" onmouseover="this.style.color='#e07b72'" onmouseout="this.style.color='var(--t3)'">✕</button>`:''}</span>`).join('')}</div>
       </div>`:''}
     </div>${assignPanel}${assignDisplay}`:
     `<hr class="rec-divider"><div style="font-size:11px;color:var(--t3);padding:4px 0 10px">No confirmed roster yet.${!past&&canManageRaids(r)?' Accept sign-ups below.':''}</div>`;
@@ -9614,6 +9642,7 @@ function fullRaidCard(r,highlight){
           ${pill(n,false)}
           ${roleBadge(r,n)}
           ${p?`${ctag(p.cls)} ${rtag(p.type)}`:'<span style="font-size:10px;color:var(--t3)">External</span>'}
+          ${lateClock(r,n)}
           ${canManageRaids(r)?`<div style="margin-left:auto;display:flex;gap:4px">
             <button class="btn btn-s btn-sm" onclick="acceptSignup(${jsArg(r.id)},${jsArg(n)})"><i class="ti ti-check"></i></button>
             <button class="btn btn-d btn-sm" onclick="declineSignup(${jsArg(r.id)},${jsArg(n)})"><i class="ti ti-x"></i></button>
@@ -9642,8 +9671,8 @@ function fullRaidCard(r,highlight){
                 style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:${mc}33;color:${mc};font-size:10px;font-weight:700;line-height:1;margin-left:1px"
                 onmouseover="this.style.background='rgba(192,57,43,.4)';this.style.color='#e07b72'"
                 onmouseout="this.style.background='${mc}33';this.style.color='${mc}'">×</span>
-            </span>`
-          :pill(n,false);
+            </span>`+lateClock(r,n)
+          :pill(n,false)+lateClock(r,n);
       };
       const {guild,pug}=splitPug(r.signedUp.filter(n=>{const p=gp(n);return !p||p.present;}));
       return `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">${guild.map(chip).join('')}</div>`
@@ -9811,10 +9840,11 @@ function buildRosterPost(r){
   const sugMT=tanks[0]||'-';
   return`=== ${r.name.toUpperCase()} ===\n${fmtKey(r.date)} · ${r.start}–${r.end}\nRL: ${r.rl}\nSuggested MT: ${sugMT}\nTANKS(${tanks.length}): ${tanks.join(', ')||'-'}\nHEALERS(${healers.length}): ${healers.join(', ')||'-'}\nDPS(${dps.length}): ${dps.join(', ')||'-'}\nActive: ${active.length}/${r.max}`;
 }
-function _clearPlayerFromRaid(r, name){
+function _clearPlayerFromRaid(r, name, keepConfirmed){
   r.signedUp=(r.signedUp||[]).filter(n=>n!==name);
   if(r.signupStatus)delete r.signupStatus[name];
-  if(r.confirmed)r.confirmed=r.confirmed.filter(n=>n!==name);
+  if(r.lateMin)delete r.lateMin[name];
+  if(!keepConfirmed && r.confirmed)r.confirmed=r.confirmed.filter(n=>n!==name);
   if(r.raidGroups)r.raidGroups.forEach(g=>{const i=g.indexOf(name);if(i!==-1)g.splice(i,1);});
   if(r.fromBench)delete r.fromBench[name];
 }
@@ -9841,11 +9871,19 @@ function signUpWithStatus(raidId, status, charName){
   // One character per player per raid: answering with this one replaces any answer of their other characters
   const conf=mine.find(c=>c!==name&&(r.confirmed||[]).includes(c));
   if(conf){toast(conf+' is already confirmed for this raid. Ask the raid leader to remove that first.','warn');return;}
+  // "Late" is a normal (ready) sign-up carrying an estimated minutes-late; ask before changing anything.
+  let late=0;
+  if(status==='late'){
+    late=promptLateMinutes(lateMins(r,name));
+    if(late==null) return; // cancelled
+    status='ready';
+  }
   mine.forEach(c=>_clearPlayerFromRaid(r,c));
   if(status==='ready'){
     if(r.signedUp.length>=SIGNUP_POOL_MAX){toast('Sign-up queue is full','err');return;}
     r.signedUp.push(name);
-    toast(name+' signed up for '+r.name+' - awaiting RL confirmation','ok');
+    if(late>0){ if(!r.lateMin)r.lateMin={}; r.lateMin[name]=late; }
+    toast(name+(late>0?' signed up late (~'+late+'m) for ':' signed up for ')+r.name+' - awaiting RL confirmation','ok');
   } else {
     r.signupStatus[name]=status;
     const lbl=SIGNUP_STATUS[status]?.label||status;
@@ -9855,15 +9893,20 @@ function signUpWithStatus(raidId, status, charName){
   saveRaids();renderRaids();renderCalendar();
 }
 // Tentative / Absent are about the player, not a character: set it on the main, clear the alts' answers.
+// A confirmed player may still answer (e.g. mark absent). Only staff can edit the confirmed roster,
+// so for a non-manager we keep them in r.confirmed (the write would be refused anyway) and let their
+// 'absent' answer override it in the UI - the RL sees a red "left" flag and removes them.
 function answerAsPlayer(raidId, status){
   const mine=getMyChars();
   if(!mine.length){toast('Sign in to sign up','warn');return;}
   const r=raidSchedule.find(x=>x.id===raidId);if(!r)return;
-  if(mine.some(c=>(r.confirmed||[]).includes(c))){toast('You are confirmed for this raid. Ask the raid leader to remove you first.','warn');return;}
   if(!r.signupStatus)r.signupStatus={};
-  mine.forEach(c=>_clearPlayerFromRaid(r,c));
+  const wasConfirmed=mine.some(c=>(r.confirmed||[]).includes(c));
+  const keepConfirmed=wasConfirmed && !canManageRaids(r);
+  mine.forEach(c=>_clearPlayerFromRaid(r,c,keepConfirmed));
   r.signupStatus[mine[0]]=status;
-  toast(mine[0]+' marked as '+(SIGNUP_STATUS[status]?.label||status)+' for '+r.name,'ok');
+  const lbl=SIGNUP_STATUS[status]?.label||status;
+  toast(mine[0]+' marked as '+lbl+(keepConfirmed&&status==='absent'?' - the raid leader will see to drop you from the roster':'')+' for '+r.name,'ok');
   _nrChange=false;
   saveRaids();renderRaids();renderCalendar();
 }
