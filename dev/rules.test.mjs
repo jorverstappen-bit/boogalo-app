@@ -108,6 +108,13 @@ test('members sign up their own characters (and alts) only', async () => {
   await assertFails(set(r(guest(), 'signups/r1/Carol'), { name: 'Carol', status: 'ready', at: 2 }));
   await assertSucceeds(set(r(as('m2'), 'signups/r1/Bob'), null));
 });
+test('members may sign up late with a valid minutes estimate only', async () => {
+  await assertSucceeds(set(r(as('m1'), 'signups/r1/Alice'), { name: 'Alice', status: 'ready', at: 2, late: 15 }));
+  await assertSucceeds(set(r(as('m1'), 'signups/r1/Alice'), { name: 'Alice', status: 'ready', at: 2, late: 0 }));
+  await assertFails(set(r(as('m1'), 'signups/r1/Alice'), { name: 'Alice', status: 'ready', at: 2, late: 'soon' }));
+  await assertFails(set(r(as('m1'), 'signups/r1/Alice'), { name: 'Alice', status: 'ready', at: 2, late: -5 }));
+  await assertFails(set(r(as('m1'), 'signups/r1/Alice'), { name: 'Alice', status: 'ready', at: 2, late: 9000 }));
+});
 test('members edit their own profile, but can\'t create, delete or edit others', async () => {
   await assertSucceeds(set(r(as('m1'), 'members/Alice'), { name: 'Alice', spec: 'Holy' }));
   await assertFails(set(r(as('m1'), 'members/Bob'), { name: 'Bob', spec: 'Holy' }));

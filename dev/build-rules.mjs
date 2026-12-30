@@ -152,7 +152,7 @@ const rules = {
             // Any staff member (Guild Leader, raid leader, officer) may sign anyone up to any raid's
             // queue; a Guild Effort member for raids they created; everyone else only their own characters.
             '.write': `${STAFF} || ${GE_OWNS_RAID('$raid')} || ${GE_OWNS_RAID_BATCH('$raid')} || ${mine('$k')}`,
-            '.validate': `newData.child('status').isString() && newData.child('status').val().matches(/^(ready|tentative|bench|absent)$/) && ${atNew(3, 'raids/', E('$raid'))}.exists()`,
+            '.validate': `newData.child('status').isString() && newData.child('status').val().matches(/^(ready|tentative|bench|absent)$/) && ${atNew(3, 'raids/', E('$raid'))}.exists() && (!newData.child('late').exists() || (newData.child('late').isNumber() && newData.child('late').val() >= 0 && newData.child('late').val() <= 600))`,
           },
         },
       },
