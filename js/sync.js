@@ -221,11 +221,12 @@ function _canWrite(key,path,val,prev){
     if(seg[0]==='raids') return false;
     return _isMine(seg[2]); // their own opera vote for someone else's raid
   }
-  // Staff never change someone else's profile fields (the rules refuse it; skip so the rest of the save goes through).
+  // Staff may change anyone's spec / off-spec / role, but not their professions, resistances, timezone
+  // or autoRaids (the rules refuse those; skip so the rest of the save goes through).
   // The PUG mark is staff-managed but only a Guild Leader or officer may change it (not a Raid Leader).
   if(isStaffRole()&&seg[0]==='members'&&prev!==undefined&&val!==null&&!_isMine(seg[1])){
     const old=JSON.parse(prev), same=f=>JSON.stringify(_clean(old[f]))===JSON.stringify(_clean(val[f]));
-    const profileSame=['spec','flexSpec','type','timezone','professions','secProfessions','resVals','autoRaids'].every(same);
+    const profileSame=['timezone','professions','secProfessions','resVals','autoRaids'].every(same);
     const pugOk=(_role==='gl'||_role==='officer')||(!!old.isPug===!!val.isPug);
     return profileSame&&pugOk;
   }

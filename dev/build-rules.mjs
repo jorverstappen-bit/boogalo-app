@@ -47,8 +47,9 @@ const GE_OWNS_RAID = raid => `(${GE_MEMBER} && ${at('raids/', E(raid), '/creator
 // their own uid, so this can never grant sign-up rights on someone else's raid.
 const GE_OWNS_RAID_BATCH = raid => `(${GE_MEMBER} && ${atNew(3, 'raids/', E(raid), '/creatorUid')}.val() === auth.uid)`;
 
-// Profile fields of members/$k stay as they were (for staff edits of someone else's character)
-const PROFILE_SAME = ['spec', 'flexSpec', 'type', 'timezone'].map(f => `newData.child('${f}').val() === data.child('${f}').val()`).join(' && ');
+// Timezone stays as it was for staff edits of someone else's character (it's a personal setting).
+// Spec, off-spec and role CAN now be changed by staff (the roster spec dropdowns) - see members .write.
+const PROFILE_SAME = ['timezone'].map(f => `newData.child('${f}').val() === data.child('${f}').val()`).join(' && ');
 // For nested profile values (professions, resistances): own character, a newly created record, or unchanged
 const OWN_OR_SAME = `${mine('$k')} || !${at('members/', E('$k'))}.exists() || newData.val() === data.val()`;
 // The PUG mark (occasional/trial raider) stays as it was unless a Guild Leader or officer changes it.
@@ -109,8 +110,8 @@ const rules = {
         '.read': true,
         $k: {
           // own characters: edit; a brand-new alt: create, in the same update that lists it under the member's own main
-          // Staff add, remove and rename characters and keep attendance, but never change someone else's
-          // profile (spec, role, professions, resistances, timezone) - only the character's own player does.
+          // Staff add, remove and rename characters, keep attendance, and set anyone's spec / off-spec / role.
+          // Professions, resistances and timezone stay the character's own (validate rules below + PROFILE_SAME).
           '.write': `(${STAFF} && (!data.exists() || !newData.exists() || (${PROFILE_SAME} && (${GL} || ${OFFICER} || ${PUG_SAME}))))
             || (data.exists() && newData.exists() && ${mine('$k')} && ${PUG_SAME})
             || (auth != null && !data.exists() && newData.exists() && ${atNew(2, 'alts/', E(MAIN), '/', E('$k'))}.exists() && ${PUG_SAME})`,
