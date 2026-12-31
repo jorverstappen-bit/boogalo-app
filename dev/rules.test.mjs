@@ -270,17 +270,27 @@ test('a member can\'t create roster entries that aren\'t their alts, or take exi
   await assertFails(update(r(as('new1')), { 'alts/Alice/X': 'X', 'members/X': { name: 'X' } }));
 });
 
-test('nobody changes someone else\'s profile - not even the Guild Leader', async () => {
+test('staff set anyone\'s spec / off-spec / role; professions, resistances & timezone stay the owner\'s', async () => {
   await env.withSecurityRulesDisabled(async ctx => {
-    await set(ref(ctx.database(), NS + '/members/Bob'), { name: 'Bob', spec: 'Holy', type: 'Healer', present: true, professions: [{ name: 'Mining' }], resVals: { Fire: 50 } });
+    await set(ref(ctx.database(), NS + '/members/Bob'), { name: 'Bob', spec: 'Holy', type: 'Healer', present: true, timezone: 'EU', professions: [{ name: 'Mining' }], resVals: { Fire: 50 } });
   });
+  // Every staff rank (Guild Leader, Raid Leader, officer) may change another player's spec, off-spec and role.
+  for (const uid of ['gl1', 'rl1', 'off1']) {
+    await assertSucceeds(set(r(as(uid), 'members/Bob/spec'), 'Shadow'));
+    await assertSucceeds(set(r(as(uid), 'members/Bob/flexSpec'), 'Discipline'));
+    await assertSucceeds(set(r(as(uid), 'members/Bob/type'), 'Ranged'));
+  }
+  // A plain member still can't touch someone else's spec or role.
+  await assertFails(set(r(as('m1'), 'members/Bob/spec'), 'Shadow'));
+  await assertFails(set(r(as('m1'), 'members/Bob/type'), 'Ranged'));
+  // Professions, resistances and timezone remain the character owner's - not even the Guild Leader changes them.
   for (const uid of ['gl1', 'rl1', 'off1', 'm1']) {
-    await assertFails(set(r(as(uid), 'members/Bob/spec'), 'Shadow'));
-    await assertFails(set(r(as(uid), 'members/Bob/type'), 'Ranged'));
     await assertFails(set(r(as(uid), 'members/Bob/professions/0/name'), 'Herbalism'));
     await assertFails(set(r(as(uid), 'members/Bob/resVals/Fire'), 300));
+    await assertFails(set(r(as(uid), 'members/Bob/timezone'), 'US'));
   }
   await assertSucceeds(set(r(as('m2'), 'members/Bob/spec'), 'Shadow'));            // Bob himself
+  await assertSucceeds(set(r(as('m2'), 'members/Bob/timezone'), 'US'));            // Bob sets his own timezone
   await assertSucceeds(set(r(as('off1'), 'members/Bob/present'), false));          // attendance is staff's
   await assertSucceeds(set(r(as('gl1'), 'members/Newbie'), { name: 'Newbie', spec: 'Fury', professions: [{ name: 'Mining' }] })); // adding a player
   await assertSucceeds(update(r(as('gl1')), { 'members/Bob': null, 'members/Bobby': { name: 'Bobby', spec: 'Holy', type: 'Healer', professions: [{ name: 'Mining' }], resVals: { Fire: 50 } } })); // rename = move
